@@ -180,11 +180,13 @@ export async function transcribeAudioFile(
   onProgress("Transcribing locally. Longer recordings may take several minutes…");
   const result = JSON.parse(runtime.transcribe(audio, language)) as {
     error?: string;
-    language?: string;\n    segments?: Array<{ startMs: number; endMs: number; text: string }>;
+    language?: string;
+    segments?: Array<{ startMs: number; endMs: number; text: string }>;
   };
   if (result.error) throw new Error(`Whisper inference failed: ${result.error}`);
 
-  const detectedLanguage: Transcript["language"] = result.language === "fa" || result.language === "en" ? result.language : "unknown";\n  const segments: TranscriptSegment[] = (result.segments ?? [])
+  const detectedLanguage: Transcript["language"] = result.language === "fa" || result.language === "en" ? result.language : "unknown";
+  const segments: TranscriptSegment[] = (result.segments ?? [])
     .map((segment, index) => ({
       id: `segment-${index + 1}`,
       startMs: Math.max(0, segment.startMs),
