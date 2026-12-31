@@ -36,6 +36,18 @@ const languageSelect = document.querySelector<HTMLSelectElement>("#language");
 const engineSelect = document.querySelector<HTMLSelectElement>("#engine");
 const comparisonTabs = document.querySelector<HTMLElement>("#comparison-tabs");
 
+function configureHostFeatures(): void {
+  try {
+    const hostVersion = String(require("uxp").host?.version ?? "0");
+    const hostMajor = Number.parseInt(hostVersion.split(".")[0] ?? "0", 10);
+    if (insertGraphicsButton) insertGraphicsButton.hidden = !Number.isFinite(hostMajor) || hostMajor < 27;
+  } catch {
+    if (insertGraphicsButton) insertGraphicsButton.hidden = true;
+  }
+}
+
+configureHostFeatures();
+
 function setStatus(message: string): void {
   if (statusLabel) statusLabel.textContent = message;
 }
@@ -323,4 +335,4 @@ exportButton?.addEventListener("click", () => void exportSrt());
 importSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());
 insertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
 updateButton?.addEventListener("click", () => void updatePlugin());
-setStatus("S2S Persian 0.4.0 · Premiere Pro · Whisper Base default, TinyASR selectable.");
+setStatus("S2S Persian 0.4.2 · Premiere Pro 2026 · Whisper Base default, TinyASR selectable.");

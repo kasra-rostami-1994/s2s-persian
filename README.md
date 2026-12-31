@@ -4,7 +4,7 @@
 
 S2S Persian is a local-first speech-to-text toolkit for Persian and English inside Premiere Pro 2026 (26.0+) using Adobe UXP. Audio is processed on the user's computer; no cloud ASR service is enabled.
 
-> **Development status — 0.4.0:** the panel offers Whisper Base (default) and TinyASR as selectable local engines, sequential comparison, editable timestamped results, SRT export and import into the Premiere Project panel. Premiere 27.0+ can also populate editable MOGRT text clips from a user-provided template. The engines and Premiere timeline integration still require validation in the actual Premiere host; this is a development build, not a stable production release.
+> **Development status — 0.4.2:** the panel offers Whisper Base (default) and TinyASR as selectable local engines, sequential comparison, editable timestamped results, SRT export and import into the Premiere Project panel. Premiere 27.0+ can also populate editable MOGRT text clips from a user-provided template. The engines and Premiere timeline integration still require validation in the actual Premiere host; this is a development build, not a stable production release.
 
 ## Recognition engines
 

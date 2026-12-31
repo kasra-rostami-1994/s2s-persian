@@ -56,7 +56,7 @@ The Persian/English model packs, VAD, and Tinylid assets are not bundled in the 
 4. Select S2S Persian and choose Load.
 5. Launch the panel in Premiere from Window → UXP Plugins → S2S Persian.
 
-For a packaged stable build, download `S2S-Persian.ccx` from GitHub Releases and open it with Creative Cloud Desktop. Adobe displays the install confirmation.
+For a packaged build, use the official UXP installation route: close Premiere Pro, then double-click the `.ccx` file and let Adobe Creative Cloud Desktop handle installation. Confirm the Adobe warning dialog, wait for installation to finish, then restart Premiere Pro. Do not use a legacy ZXP installer for this UXP package. Adobe documents `.ccx` installation through Creative Cloud Desktop or UPIA; development loading is a separate workflow requiring UXP Developer Tool and Developer Mode.
 
 ## 4. First use
 
@@ -84,7 +84,8 @@ Adobe's UXP security model does not provide a supported silent self-install or s
 
 ## 6. Troubleshooting
 
-- **Plugin does not load:** confirm Premiere is 26.0+, UXP Developer Tool is current, and the manifest is loaded from the extracted source folder.
+- **Plugin does not load:** confirm Premiere is 26.0+, install the `.ccx` through Creative Cloud Desktop (not a legacy ZXP workflow), and check the Adobe installation log via the Details link if installation reports an error. For unpackaged development loading, use UXP Developer Tool with Developer Mode enabled in both UDT and Premiere.
+- **Panel opens blank:** confirm the CCX package contains `manifest.json`, `index.html`, `dist/bootstrap.js`, and `dist/main.js` at the package root/relative paths. Version 0.4.2 shows startup and script-loading errors in the panel status area; reinstall using Creative Cloud Desktop after closing Premiere.
 - **Whisper runtime missing:** build the Emscripten runtime and ensure `apps/premiere-uxp/dist/whisper.js` exists.
 - **TinyASR runtime missing:** ensure the pinned `tinyasr.wasm` exists at `apps/premiere-uxp/dist/tinyasr.wasm`.
 - **TinyASR model checksum fails:** delete the corresponding `s2s-tinyasr-*.gz` cached file from the plugin data folder and retry.
