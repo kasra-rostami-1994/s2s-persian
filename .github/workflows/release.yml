@@ -60,6 +60,7 @@ jobs:
             apps/premiere-uxp/src/main.ts \
             apps/premiere-uxp/src/updater.ts
       - run: pnpm build
+      - run: pnpm test
       - run: pnpm typecheck
       - name: Package CCX archive
         run: |
