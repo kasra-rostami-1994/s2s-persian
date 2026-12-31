@@ -2,7 +2,7 @@ import { toSrt } from "@s2s-persian/subtitles";
 import type { AudioInput, SpeechLanguage, Transcript, TranscriptSegment } from "@s2s-persian/core";
 import { readAudioFile, releaseWhisperRuntime, transcribeAudioInput } from "./asr.js";
 import { releaseTinyAsrRuntime, transcribeTinyAsr } from "./tinyasr.js";
-import { exportActiveSequenceAudio } from "./premiere.js";
+import { exportActiveSequenceAudio, importSrtToProject, insertTranscriptAsMogrt } from "./premiere.js";
 import { checkAndInstallUpdate } from "./updater.js";
 
 declare const require: (id: string) => any;
@@ -25,7 +25,7 @@ let activeComparisonEngine: EngineKey = "tinyasr";
 const chooseButton = document.querySelector<HTMLButtonElement>("#choose-audio");
 const transcribeButton = document.querySelector<HTMLButtonElement>("#transcribe");
 const sequenceButton = document.querySelector<HTMLButtonElement>("#transcribe-sequence");
-const exportButton = document.querySelector<HTMLButtonElement>("#export-srt");
+const exportButton = document.querySelector<HTMLButtonElement>("#export-srt");\nconst importSrtButton = document.querySelector<HTMLButtonElement>("#import-srt");\nconst insertGraphicsButton = document.querySelector<HTMLButtonElement>("#insert-graphics");
 const updateButton = document.querySelector<HTMLButtonElement>("#update-plugin");
 const selectedFileLabel = document.querySelector<HTMLElement>("#selected-file");
 const statusLabel = document.querySelector<HTMLElement>("#status");
@@ -67,7 +67,7 @@ function renderTranscript(): void {
     row.append(time, text);
     editor.appendChild(row);
   });
-  if (exportButton) exportButton.disabled = transcript.segments.length === 0;
+  if (exportButton) exportButton.disabled = transcript.segments.length === 0;\n  if (importSrtButton) importSrtButton.disabled = transcript.segments.length === 0;\n  if (insertGraphicsButton) insertGraphicsButton.disabled = transcript.segments.length === 0;
 }
 
 function renderComparisonTabs(): void {
@@ -148,7 +148,7 @@ async function transcribeWithEngine(input: AudioInput, engine: EngineKey, langua
 async function runEngines(input: AudioInput): Promise<void> {
   resetTranscripts();
   const language = (languageSelect?.value ?? "auto") as SpeechLanguage;
-  const selectedEngine = (engineSelect?.value ?? "tinyasr") as "tinyasr" | "whisper" | "compare";
+  const selectedEngine = (engineSelect?.value ?? "whisper") as "tinyasr" | "whisper" | "compare";
 
   if (selectedEngine === "compare") {
     for (const engine of ["tinyasr", "whisper"] as const) {
@@ -274,6 +274,6 @@ engineSelect?.addEventListener("change", () => {
 chooseButton?.addEventListener("click", () => void chooseAudioFile());
 transcribeButton?.addEventListener("click", () => void runTranscription());
 sequenceButton?.addEventListener("click", () => void runSequenceTranscription());
-exportButton?.addEventListener("click", () => void exportSrt());
+exportButton?.addEventListener("click", () => void exportSrt());\nimportSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());\ninsertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
 updateButton?.addEventListener("click", () => void updatePlugin());
-setStatus("S2S Persian 0.3.0 · Premiere Pro 2026 · TinyASR + Whisper local engines.");
+setStatus("S2S Persian 0.3.0 · Premiere Pro · Whisper default, TinyASR selectable.");
