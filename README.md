@@ -10,7 +10,7 @@ S2S Persian is a public development project for Persian and English speech-to-te
 
 - Persian and English transcription, with automatic language detection.
 - Local Whisper.cpp inference in WebAssembly; no audio upload.
-- First-run download of the multilingual Whisper base model (about 142 MB), SHA-1 verified and cached in the plugin's persistent data folder.
+- First-run download of the multilingual Whisper base model (about 142 MB), SHA-256 verified and cached in the plugin's persistent data folder.
 - WAV input: PCM 16-bit or IEEE float32, mono or stereo, up to 10 minutes per file.
 - Automatic conversion to 16 kHz mono PCM.
 - Timestamped segments, editable text, and UTF-8 SRT export.
