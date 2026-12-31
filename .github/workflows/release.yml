@@ -45,9 +45,12 @@ jobs:
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          export VERSION
-          node -e "const fs=require('fs'); const p='apps/premiere-uxp/manifest.json'; const m=JSON.parse(fs.readFileSync(p,'utf8')); m.version=process.env.VERSION; fs.writeFileSync(p, JSON.stringify(m,null,2)+'\\n')"
-          sed -i "s/const CURRENT_VERSION = \"[^\"]*\";/const CURRENT_VERSION = \"${VERSION}\";/" apps/premiere-uxp/src/updater.ts
+          sed -i "s/0.2.0/${VERSION}/g" \
+            apps/premiere-uxp/manifest.json \
+            apps/premiere-uxp/package.json \
+            apps/premiere-uxp/index.html \
+            apps/premiere-uxp/src/main.ts \
+            apps/premiere-uxp/src/updater.ts
       - run: pnpm build
       - run: pnpm typecheck
       - name: Package CCX archive
