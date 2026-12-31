@@ -53,7 +53,7 @@ jobs:
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          sed -i "s/0.4.0/${VERSION}/g" \
+          sed -i "s/0.4.1/${VERSION}/g" \
             apps/premiere-uxp/manifest.json \
             apps/premiere-uxp/package.json \
             apps/premiere-uxp/index.html \
