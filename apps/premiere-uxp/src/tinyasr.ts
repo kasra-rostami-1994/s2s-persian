@@ -45,6 +45,7 @@ const WASM_URL = "./dist/tinyasr.wasm";
 let runtimePromise: Promise<TinyAsrExports> | undefined;
 let vadPromise: Promise<Uint8Array> | undefined;
 let lidPromise: Promise<number> | undefined;
+let loadedLidModel = 0;
 const loadedModels = new Map<"fa" | "en", number>();
 
 function asBytes(value: ArrayBuffer | Uint8Array): Uint8Array {
@@ -190,6 +191,7 @@ async function detectLanguage(audio: Float32Array, onProgress: (message: string)
         exports.tinylid_free(model);
         throw new Error("TinyASR language detector could not initialize voice activity detection.");
       }
+      loadedLidModel = model;
       return model;
     })().catch((error) => {
       lidPromise = undefined;
@@ -291,5 +293,21 @@ export async function transcribeTinyAsr(
     if (file) exports.tinyasr_file_free(file);
     exports.tinyasr_dealloc(languageCString.pointer, languageCString.length);
     exports.tinyasr_dealloc(errorPointer, 512);
+  }
+}
+
+export async function releaseTinyAsrRuntime(): Promise<void> {
+  const pending = runtimePromise;
+  if (!pending) return;
+  try {
+    const exports = await pending;
+    for (const model of loadedModels.values()) exports.tinyasr_free(model);
+    loadedModels.clear();
+    if (loadedLidModel) exports.tinylid_free(loadedLidModel);
+  } finally {
+    loadedLidModel = 0;
+    lidPromise = undefined;
+    vadPromise = undefined;
+    runtimePromise = undefined;
   }
 }
