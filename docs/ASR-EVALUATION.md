@@ -1,10 +1,10 @@
 # ASR Evaluation Plan
 
-## Current candidate: Whisper.cpp WebAssembly
+## Active engines: TinyASR and whisper.cpp
 
-The active Premiere 2026 implementation uses whisper.cpp compiled to single-threaded WebAssembly with SIMD. The initial model is the multilingual Whisper base model in GGML format, pinned to a specific Hugging Face revision and checked with SHA-256 before caching.
+The Premiere Pro 2026 UXP panel includes two local recognition engines: TinyASR (separate Persian and English model assets) and whisper.cpp WebAssembly (multilingual Base). Users can run either engine independently or run a sequential comparison on the same audio. Results are kept separate so the user can review, edit, and export the preferred transcript.
 
-TinyASR was explored separately in Voice-to-Data Lab, but it is not the active S2S Persian engine. No prior accuracy or performance result is treated as a validated Premiere UXP benchmark.
+The comparison UI reports per-engine processing time and segment count. These are runtime observations, not accuracy scores. No engine is declared more accurate until both are evaluated against the same reference transcripts.
 
 ## Benchmark protocol
 
