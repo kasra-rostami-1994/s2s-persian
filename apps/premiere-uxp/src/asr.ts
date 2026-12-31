@@ -180,20 +180,20 @@ export async function transcribeAudioFile(
   onProgress("Transcribing locally. Longer recordings may take several minutes…");
   const result = JSON.parse(runtime.transcribe(audio, language)) as {
     error?: string;
-    segments?: Array<{ startMs: number; endMs: number; text: string }>;
+    language?: string;\n    segments?: Array<{ startMs: number; endMs: number; text: string }>;
   };
   if (result.error) throw new Error(`Whisper inference failed: ${result.error}`);
 
-  const segments: TranscriptSegment[] = (result.segments ?? [])
+  const detectedLanguage: Transcript["language"] = result.language === "fa" || result.language === "en" ? result.language : "unknown";\n  const segments: TranscriptSegment[] = (result.segments ?? [])
     .map((segment, index) => ({
       id: `segment-${index + 1}`,
       startMs: Math.max(0, segment.startMs),
       endMs: Math.max(segment.startMs + 1, segment.endMs),
       text: segment.text.trim(),
-      language: language === "auto" ? undefined : language
+      language: language === "auto" ? (detectedLanguage === "unknown" ? undefined : detectedLanguage) : language
     }))
     .filter((segment) => segment.text.length > 0);
 
   if (!segments.length) throw new Error("Whisper did not return any speech segments.");
-  return { language: language === "auto" ? "unknown" : language, segments };
+  return { language: language === "auto" ? detectedLanguage : language, segments };
 }
