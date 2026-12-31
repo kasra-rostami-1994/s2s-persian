@@ -1,6 +1,6 @@
 # Download, Build, and Install
 
-This guide covers the Premiere Pro 2026 UXP development build. There is not yet a stable production release.
+This guide covers the Premiere Pro 2026 UXP development build. This is a development build; do not treat it as a stable release until it has been tested inside the target Premiere installation.
 
 ## 1. Download
 
@@ -74,7 +74,7 @@ For a packaged stable build, download `S2S-Persian.ccx` from GitHub Releases and
 
 Supported audio: RIFF/WAVE, PCM 16-bit or IEEE float32, mono or stereo, up to 10 minutes per input.
 
-Sequence mode renders the full active sequence through Premiere's EncoderManager and a user-selected audio-only WAV preset. Selected-clip-only rendering and direct insertion into a native caption track are not implemented.
+Sequence mode renders the full active sequence through Premiere's EncoderManager and a user-selected audio-only WAV preset. Selected-clip-only rendering is not implemented. Direct CaptionTrack construction is not exposed by the documented Premiere 26.x UXP API; the supported path is SRT import into the Project panel followed by placing the caption item on the sequence. Automatic editable MOGRT text insertion requires Premiere 27.0+ and a text-editable MOGRT template.
 
 ## 5. In-panel updates
 
