@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=browser --target=es2020 --external:uxp --outfile=dist/main.js",
+    "build": "esbuild src/main.ts --bundle --platform=browser --target=es2020 --external:uxp --external:premierepro --outfile=dist/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
