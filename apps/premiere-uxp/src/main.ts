@@ -323,4 +323,18 @@ exportButton?.addEventListener("click", () => void exportSrt());
 importSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());
 insertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
 updateButton?.addEventListener("click", () => void updatePlugin());
-setStatus("S2S Persian 0.4.0 · Premiere Pro · Whisper Base default, TinyASR selectable.");
+try {
+  const { entrypoints } = require("uxp");
+  entrypoints?.setup?.({
+    panels: {
+      s2sPersianPanel: {
+        create: () => setStatus("S2S Persian panel initialized in Premiere Pro 2026."),
+        show: () => setStatus("S2S Persian 0.4.1 is ready · Whisper Base default, TinyASR selectable.")
+      }
+    }
+  });
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  setStatus("Panel lifecycle registration warning: " + message);
+}
+setStatus("S2S Persian 0.4.1 · Premiere Pro 2026 · Whisper Base default, TinyASR selectable.");
