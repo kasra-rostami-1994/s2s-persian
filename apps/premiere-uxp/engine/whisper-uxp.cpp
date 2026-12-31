@@ -72,7 +72,7 @@ EMSCRIPTEN_BINDINGS(s2s_whisper) {
         const int result = whisper_full(context, params, pcm.data(), static_cast<int>(pcm.size()));
         if (result != 0) return std::string("{\"error\":\"inference_failed\"}");
 
-        std::string json = "{\"segments\":[";
+        const int language_id = whisper_full_lang_id(context);\n        const char * detected_language = whisper_lang_str(language_id);\n        std::string json = "{\"language\":\"" + json_escape(detected_language) + "\",\"segments\":[";
         const int count = whisper_full_n_segments(context);
         for (int index = 0; index < count; ++index) {
             if (index > 0) json += ",";
