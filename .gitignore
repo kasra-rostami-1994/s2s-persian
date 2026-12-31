@@ -1,6 +1,8 @@
 node_modules/
 .pnpm-store/
 dist/
+build/
+third_party/
 coverage/
 .env
 .env.*
