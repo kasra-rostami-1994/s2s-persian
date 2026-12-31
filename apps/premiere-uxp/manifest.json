@@ -2,7 +2,7 @@
   "manifestVersion": 5,
   "id": "ir.kasrarostami.s2spersian.premiere",
   "name": "S2S Persian",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "main": "index.html",
   "host": {
     "app": "premierepro",
@@ -18,21 +18,35 @@
         "https://objects.githubusercontent.com",
         "https://huggingface.co",
         "https://cdn-lfs.huggingface.co",
-        "https://cas-bridge.xethub.hf.co"
+        "https://cas-bridge.xethub.hf.co",
+        "https://raw.githubusercontent.com"
       ]
     },
     "launchProcess": {
-      "extensions": [".ccx"]
+      "extensions": [
+        ".ccx"
+      ]
     }
   },
   "entrypoints": [
     {
       "type": "panel",
       "id": "s2sPersianPanel",
-      "label": { "default": "S2S Persian" },
-      "minimumSize": { "width": 320, "height": 480 },
-      "preferredDockedSize": { "width": 380, "height": 720 },
-      "preferredFloatingSize": { "width": 460, "height": 760 }
+      "label": {
+        "default": "S2S Persian"
+      },
+      "minimumSize": {
+        "width": 320,
+        "height": 480
+      },
+      "preferredDockedSize": {
+        "width": 380,
+        "height": 720
+      },
+      "preferredFloatingSize": {
+        "width": 460,
+        "height": 760
+      }
     }
   ]
 }
