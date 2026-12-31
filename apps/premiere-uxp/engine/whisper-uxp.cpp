@@ -16,9 +16,7 @@ std::string json_escape(const char * input) {
         switch (*cursor) {
             case '"': output += "\\\""; break;
             case '\\': output += "\\\\"; break;
-            case '
-': output += "\
-"; break;
+            case '\n': output += "\\n"; break;
             case '\r': output += "\\r"; break;
             case '\t': output += "\\t"; break;
             default:
