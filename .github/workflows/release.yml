@@ -41,15 +41,15 @@ jobs:
           cmake --build apps/premiere-uxp/engine/build --target s2s-whisper-uxp --parallel 2
           mkdir -p apps/premiere-uxp/dist
           cp apps/premiere-uxp/engine/build/bin/s2s-whisper-uxp.js apps/premiere-uxp/dist/whisper.js
-      - run: pnpm build
-      - run: pnpm typecheck
-      - name: Set manifest version from release tag
+      - name: Set package version from tag
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
-          node -e "const fs=require('fs'); const p='apps/premiere-uxp/manifest.json'; const m=JSON.parse(fs.readFileSync(p,'utf8')); m.version=process.env.VERSION; fs.writeFileSync(p, JSON.stringify(m,null,2)+'\\n')" 
-        env:
-          VERSION: ${{ github.ref_name }}
+          export VERSION
+          node -e "const fs=require('fs'); const p='apps/premiere-uxp/manifest.json'; const m=JSON.parse(fs.readFileSync(p,'utf8')); m.version=process.env.VERSION; fs.writeFileSync(p, JSON.stringify(m,null,2)+'\\n')"
+          sed -i "s/const CURRENT_VERSION = \"[^\"]*\";/const CURRENT_VERSION = \"${VERSION}\";/" apps/premiere-uxp/src/updater.ts
+      - run: pnpm build
+      - run: pnpm typecheck
       - name: Package CCX
         run: |
           npm install --global @adobe/uxp-devtools-cli
