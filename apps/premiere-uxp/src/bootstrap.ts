@@ -1,7 +1,29 @@
+declare const require: (id: string) => any;
+
 const statusElement = document.querySelector<HTMLElement>("#status");
 
 function showStartupMessage(message: string): void {
   if (statusElement) statusElement.textContent = message;
+}
+
+// Register the panel before loading the application bundle. Adobe documents
+// that delayed entrypoints.setup() calls can fail during initial panel creation.
+try {
+  const { entrypoints } = require("uxp");
+  if (!entrypoints || typeof entrypoints.setup !== "function") {
+    throw new Error("UXP entrypoints API is unavailable.");
+  }
+  entrypoints.setup({
+    panels: {
+      s2sPersianPanel: {
+        create: () => showStartupMessage("S2S Persian panel initialized. Loading application…"),
+        show: () => showStartupMessage("S2S Persian 0.4.2 · Initializing…")
+      }
+    }
+  });
+} catch (error) {
+  const message = error instanceof Error ? error.message : String(error);
+  showStartupMessage("Panel registration failed: " + message);
 }
 
 function describeError(value: unknown): string {
@@ -12,7 +34,7 @@ function describeError(value: unknown): string {
   return String(value);
 }
 
-showStartupMessage("Loading S2S Persian 0.4.1 for Premiere Pro 2026…");
+showStartupMessage("Loading S2S Persian 0.4.2 for Premiere Pro 2026…");
 
 window.addEventListener("error", (event: ErrorEvent) => {
   const target = event.target;
