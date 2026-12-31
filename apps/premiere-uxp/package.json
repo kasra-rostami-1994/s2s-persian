@@ -1,0 +1,19 @@
+{
+  "name": "@s2s-persian/premiere-uxp",
+  "version": "0.4.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=browser --target=es2020 --external:uxp --external:premierepro --outfile=dist/main.js",
+    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@s2s-persian/core": "workspace:*",
+    "@s2s-persian/subtitles": "workspace:*",
+    "fflate": "^0.8.2"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
+}
