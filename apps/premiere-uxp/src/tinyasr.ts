@@ -230,16 +230,22 @@ export function groupTinyAsrWords(words: TinyWord[], language: "fa" | "en"): Tra
   let current: TinyWord[] = [];
   const flush = () => {
     if (!current.length) return;
+    const firstWord = current[0];
+    const lastWord = current[current.length - 1];
+    if (!firstWord || !lastWord) return;
     const text = current.map((word, index) => (index && !word.join ? " " : "") + word.text).join("").trim();
-    const startMs = Math.max(0, Math.round(current[0].start * 1000));
-    const endMs = Math.max(startMs + 1, Math.round(current[current.length - 1].end * 1000));
+    const startMs = Math.max(0, Math.round(firstWord.start * 1000));
+    const endMs = Math.max(startMs + 1, Math.round(lastWord.end * 1000));
     if (text) segments.push({ id: `tinyasr-${segments.length + 1}`, text, startMs, endMs, language });
     current = [];
   };
   for (const word of words) {
     if (!word.text || !Number.isFinite(word.start) || !Number.isFinite(word.end)) continue;
     current.push(word);
-    const duration = current[current.length - 1].end - current[0].start;
+    const firstWord = current[0];
+    const lastWord = current[current.length - 1];
+    if (!firstWord || !lastWord) continue;
+    const duration = lastWord.end - firstWord.start;
     if (/[.!?؟؛。…]$/.test(word.text) || duration >= 5.5 || current.length >= 10) flush();
   }
   flush();
