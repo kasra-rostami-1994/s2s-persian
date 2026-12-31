@@ -46,23 +46,14 @@ async function getLatestRelease(): Promise<GitHubRelease> {
       }
     }
   );
-
-  if (response.status === 404) {
-    throw new Error("No stable release has been published yet.");
-  }
-  if (!response.ok) {
-    throw new Error(`GitHub update check failed (HTTP ${response.status}).`);
-  }
-
+  if (response.status === 404) throw new Error("No stable release has been published yet.");
+  if (!response.ok) throw new Error(`GitHub update check failed (HTTP ${response.status}).`);
   return await response.json() as GitHubRelease;
 }
 
-export async function checkAndInstallUpdate(
-  onStatus: (message: string) => void
-): Promise<void> {
+export async function checkAndInstallUpdate(onStatus: (message: string) => void): Promise<void> {
   onStatus("Checking GitHub for a stable release…");
   const release = await getLatestRelease();
-
   if (release.draft || release.prerelease) {
     onStatus("No stable update is available.");
     return;
@@ -75,36 +66,26 @@ export async function checkAndInstallUpdate(
   }
 
   const asset = release.assets.find((item) => item.name === PACKAGE_NAME);
-  if (!asset) {
-    throw new Error(`Release v${remoteVersion} does not contain ${PACKAGE_NAME}.`);
-  }
+  if (!asset) throw new Error(`Release v${remoteVersion} does not contain ${PACKAGE_NAME}.`);
 
   const expectedDigest = asset.digest?.match(/^sha256:([a-f0-9]{64})$/i)?.[1]?.toLowerCase();
-  if (!expectedDigest) {
-    throw new Error("The release has no SHA-256 asset digest. Installation was stopped for safety.");
-  }
+  if (!expectedDigest) throw new Error("The release has no SHA-256 asset digest. Installation was stopped for safety.");
 
   onStatus(`Update v${remoteVersion} found. Downloading installer…`);
   const download = await fetch(asset.browser_download_url);
-  if (!download.ok) {
-    throw new Error(`Update download failed (HTTP ${download.status}).`);
-  }
-
+  if (!download.ok) throw new Error(`Update download failed (HTTP ${download.status}).`);
   const installerBytes = await download.arrayBuffer();
-  if (installerBytes.byteLength < 1024) {
-    throw new Error("The downloaded installer is unexpectedly small.");
-  }
+  if (installerBytes.byteLength < 1024) throw new Error("The downloaded installer is unexpectedly small.");
 
   onStatus("Verifying installer integrity…");
-  const actualDigest = await sha256Hex(installerBytes);
-  if (actualDigest !== expectedDigest) {
+  if (await sha256Hex(installerBytes) !== expectedDigest) {
     throw new Error("Installer checksum verification failed. The file was not opened.");
   }
 
-  const { localFileSystem } = require("uxp").storage;
+  const { localFileSystem, formats } = require("uxp").storage;
   const temporaryFolder = await localFileSystem.getTemporaryFolder();
   const installer = await temporaryFolder.createFile(PACKAGE_NAME, { overwrite: true });
-  await installer.write(installerBytes);
+  await installer.write(installerBytes, { format: formats.binary });
 
   const { shell } = require("uxp");
   onStatus("Verified. Opening the Adobe installer — confirm Install in Creative Cloud Desktop.");
@@ -112,10 +93,7 @@ export async function checkAndInstallUpdate(
     installer.nativePath,
     "Open the verified S2S Persian update package in Adobe Creative Cloud Desktop."
   );
-
-  if (openResult !== "") {
-    throw new Error(openResult || "Adobe Creative Cloud Desktop did not open the installer.");
-  }
+  if (openResult !== "") throw new Error(openResult || "Adobe Creative Cloud Desktop did not open the installer.");
 
   onStatus(`Update v${remoteVersion} downloaded and verified. Finish installation in Creative Cloud Desktop, then restart Premiere Pro.`);
 }
