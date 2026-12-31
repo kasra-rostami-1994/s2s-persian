@@ -177,9 +177,11 @@ async function runEngines(input: AudioInput): Promise<void> {
     renderComparisonTabs();
     renderTranscript();
     const failed = Object.entries(comparisonErrors).map(([engine, message]) => `${engine}: ${message}`).join(" · ");
+    const tinyTime = ((comparisonDurations.tinyasr ?? 0) / 1000).toFixed(1);
+    const whisperTime = ((comparisonDurations.whisper ?? 0) / 1000).toFixed(1);
     setStatus(failed
-      ? `Comparison finished with one available result. ${failed}`
-      : "Comparison complete. Switch between TinyASR and Whisper above; edit the selected transcript and export it as SRT.");
+      ? `Comparison finished with one available result. TinyASR: ${tinyTime}s · Whisper: ${whisperTime}s. ${failed}`
+      : `Comparison complete. TinyASR: ${tinyTime}s · Whisper: ${whisperTime}s. Switch results, edit the selected transcript, and export it as SRT.`);
     return;
   }
 
