@@ -67,7 +67,7 @@ For a packaged stable build, download S2S-Persian.ccx from GitHub Releases and o
 1. Select a WAV file.
 2. Choose automatic language detection, Persian, or English.
 3. Press Transcribe.
-4. On first use, the plugin downloads the multilingual Whisper base model (about 142 MB), checks its SHA-1, and caches it in UXP's persistent data folder.
+4. On first use, the plugin downloads the multilingual Whisper base model (about 142 MB), checks its SHA-256, and caches it in UXP's persistent data folder.
 5. Review and edit the timestamped subtitle segments.
 6. Choose Export SRT to save a UTF-8 subtitle file.
 
