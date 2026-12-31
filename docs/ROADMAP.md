@@ -43,7 +43,7 @@
 
 - [x] Implement in-panel release check and verified CCX download.
 - [x] Implement tag-triggered release packaging workflow.
-- [ ] Validate the UXP CLI packaging workflow in GitHub Actions.
+- [ ] Validate the generated CCX archive by installing it with Creative Cloud Desktop and Premiere Pro 2026.
 - [ ] Publish the first stable release after Premiere runtime testing and user approval.
 - [ ] Confirm Creative Cloud Desktop installation and update behavior on Windows and macOS.
 - [ ] Add update rollback/recovery guidance.
