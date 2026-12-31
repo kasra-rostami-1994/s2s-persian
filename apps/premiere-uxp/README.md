@@ -36,7 +36,7 @@ Load apps/premiere-uxp/manifest.json in UXP Developer Tool and launch the plugin
 ## Known limitations
 
 - WAV input only (PCM 16-bit or float32, mono/stereo), maximum 10 minutes.
-- No direct sequence/timeline audio extraction yet.
+- Full active-sequence rendering is supported through a user-selected audio-only WAV export preset (.epr); selected-clip-only rendering is not implemented.
 - No native caption-track insertion yet; export SRT and import it into Premiere.
 - Single-threaded WASM prioritizes UXP runtime compatibility over maximum throughput.
 - Runtime and model performance must be verified in the actual Premiere host before stable release.
