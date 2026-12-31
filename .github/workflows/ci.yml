@@ -23,8 +23,9 @@ jobs:
       - run: pnpm typecheck
       - uses: actions/upload-artifact@v4
         with:
-          name: s2s-persian-premiere-uxp-${{ github.sha }}
+          name: s2s-persian-adobe-panels
           path: |
+            apps/premiere-cep/dist/
             apps/premiere-uxp/manifest.json
             apps/premiere-uxp/index.html
             apps/premiere-uxp/dist/
