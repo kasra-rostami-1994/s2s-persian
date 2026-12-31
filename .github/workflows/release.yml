@@ -50,14 +50,13 @@ jobs:
           sed -i "s/const CURRENT_VERSION = \"[^\"]*\";/const CURRENT_VERSION = \"${VERSION}\";/" apps/premiere-uxp/src/updater.ts
       - run: pnpm build
       - run: pnpm typecheck
-      - name: Package CCX
+      - name: Package CCX archive
         run: |
-          npm install --global @adobe/uxp-devtools-cli
           mkdir -p release
-          uxp plugin package --manifest apps/premiere-uxp/manifest.json --outputPath release
-          PACKAGE="$(find release -maxdepth 1 -type f -name '*.ccx' | head -n 1)"
-          test -n "$PACKAGE"
-          mv "$PACKAGE" release/S2S-Persian.ccx
+          cd apps/premiere-uxp
+          zip -qr "$GITHUB_WORKSPACE/release/S2S-Persian.ccx" manifest.json index.html dist
+          cd "$GITHUB_WORKSPACE"
+          unzip -t release/S2S-Persian.ccx
           sha256sum release/S2S-Persian.ccx > release/S2S-Persian.ccx.sha256
       - uses: softprops/action-gh-release@v2
         with:
