@@ -7,6 +7,10 @@
     "build": "esbuild src/main.ts --bundle --platform=browser --target=es2020 --outfile=dist/main.js",
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
+  "dependencies": {
+    "@s2s-persian/core": "workspace:*",
+    "@s2s-persian/subtitles": "workspace:*"
+  },
   "devDependencies": {
     "esbuild": "^0.24.2"
   }
