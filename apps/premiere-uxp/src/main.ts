@@ -276,4 +276,4 @@ transcribeButton?.addEventListener("click", () => void runTranscription());
 sequenceButton?.addEventListener("click", () => void runSequenceTranscription());
 exportButton?.addEventListener("click", () => void exportSrt());\nimportSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());\ninsertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
 updateButton?.addEventListener("click", () => void updatePlugin());
-setStatus("S2S Persian 0.3.0 · Premiere Pro · Whisper default, TinyASR selectable.");
+setStatus("S2S Persian 0.4.0 · Premiere Pro · Whisper Base default, TinyASR selectable.");
