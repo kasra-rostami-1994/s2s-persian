@@ -52,5 +52,6 @@ jobs:
           path: |
             apps/premiere-uxp/manifest.json
             apps/premiere-uxp/index.html
+            apps/premiere-uxp/THIRD_PARTY_NOTICES.md
             apps/premiere-uxp/dist/
           if-no-files-found: error
