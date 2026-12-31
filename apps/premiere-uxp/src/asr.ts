@@ -34,7 +34,7 @@ function asArrayBuffer(data: ArrayBuffer | Uint8Array): ArrayBuffer {
   return data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
 }
 
-function decodeWav(buffer: ArrayBuffer): Float32Array {
+export function decodeAudioInput(buffer: ArrayBuffer): Float32Array {
   const view = new DataView(buffer);
   const readFourCC = (offset: number) => String.fromCharCode(
     view.getUint8(offset), view.getUint8(offset + 1), view.getUint8(offset + 2), view.getUint8(offset + 3)
@@ -168,7 +168,7 @@ export async function transcribeAudioInput(
   language: SpeechLanguage,
   onProgress: (message: string) => void
 ): Promise<Transcript> {
-  const audio = decodeWav(asArrayBuffer(input.data));
+  const audio = decodeAudioInput(asArrayBuffer(input.data));
   const runtime = await loadWhisper(onProgress);
   onProgress("Transcribing locally. Longer recordings may take several minutes…");
   const result = JSON.parse(runtime.transcribe(audio, language)) as {
@@ -193,17 +193,20 @@ export async function transcribeAudioInput(
   return { language: language === "auto" ? detectedLanguage : language, segments };
 }
 
+export async function readAudioFile(file: UxpFile, onProgress: (message: string) => void): Promise<AudioInput> {
+  onProgress("Reading the selected WAV file…");
+  const { formats } = require("uxp").storage;
+  return {
+    data: new Uint8Array(asArrayBuffer(await file.read({ format: formats.binary }))),
+    mimeType: "audio/wav",
+    fileName: file.name
+  };
+}
+
 export async function transcribeAudioFile(
   file: UxpFile,
   language: SpeechLanguage,
   onProgress: (message: string) => void
 ): Promise<Transcript> {
-  onProgress("Reading the selected WAV file…");
-  const { formats } = require("uxp").storage;
-  const input: AudioInput = {
-    data: new Uint8Array(asArrayBuffer(await file.read({ format: formats.binary }))),
-    mimeType: "audio/wav",
-    fileName: file.name
-  };
-  return transcribeAudioInput(input, language, onProgress);
+  return transcribeAudioInput(await readAudioFile(file, onProgress), language, onProgress);
 }
