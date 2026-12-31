@@ -6,36 +6,50 @@
     <title>S2S Persian</title>
     <style>
       :root { color-scheme: dark; font-family: Arial, sans-serif; }
-      body { margin: 0; padding: 18px; background: #202020; color: #f4f4f4; }
+      body { margin: 0; padding: 16px; background: #202020; color: #f4f4f4; }
       h1 { margin: 0 0 6px; font-size: 20px; }
       p { color: #b8b8b8; line-height: 1.5; }
-      .panel { display: grid; gap: 14px; }
+      .panel { display: grid; gap: 12px; }
       .card { padding: 14px; border: 1px solid #414141; border-radius: 10px; background: #292929; }
       button { min-height: 38px; padding: 8px 12px; border: 0; border-radius: 6px; background: #e6a23c; color: #171717; font-weight: 700; cursor: pointer; }
+      button.secondary { background: #3b3b3b; color: #f4f4f4; border: 1px solid #555; }
       button:disabled { opacity: .5; cursor: default; }
       #status { overflow-wrap: anywhere; font-size: 12px; color: #c9c9c9; }
       .eyebrow { color: #e6a23c; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
+      .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+      .muted { font-size: 11px; color: #888; }
     </style>
   </head>
   <body>
     <main class="panel">
       <section>
-        <div class="eyebrow">Local-first transcription</div>
-        <h1>S2S Persian</h1>
-        <p>Persian and English speech-to-text for your editing workflow.</p>
+        <div class="eyebrow">Local-first · Persian + English</div>
+        <div class="row">
+          <h1>S2S Persian</h1>
+          <span class="muted">v0.2.0 · Premiere 2026</span>
+        </div>
+        <p>Speech-to-text and subtitle workflow for Adobe Premiere Pro.</p>
       </section>
       <section class="card">
-        <strong>1. Choose an audio file</strong>
-        <p>Start with a short WAV sample. File access is requested only when you choose a file.</p>
-        <button id="choose-audio" type="button">Choose audio</button>
+        <strong>1. Audio source</strong>
+        <p>Choose a WAV audio file. Audio stays on your device.</p>
+        <button id="choose-audio" type="button">Choose WAV audio</button>
         <p id="selected-file">No file selected.</p>
       </section>
       <section class="card">
-        <strong>2. Transcription engine</strong>
-        <p id="engine-status">Local ASR engine is not connected yet. The next development step is runtime and model benchmarking.</p>
-        <button id="transcribe" type="button" disabled>Transcribe (coming next)</button>
+        <strong>2. Local transcription</strong>
+        <p id="engine-status">Whisper.cpp local engine integration is in progress. No audio is uploaded.</p>
+        <button id="transcribe" type="button" disabled>Transcribe</button>
       </section>
-      <p id="status" role="status">Prototype shell loaded.</p>
+      <section class="card">
+        <div class="row">
+          <strong>Plugin updates</strong>
+          <span class="muted">GitHub releases</span>
+        </div>
+        <p>Check for a verified update and open its installer from this panel.</p>
+        <button class="secondary" id="update-plugin" type="button">Check for updates</button>
+      </section>
+      <p id="status" role="status">S2S Persian is ready.</p>
     </main>
     <script src="./dist/main.js"></script>
   </body>
