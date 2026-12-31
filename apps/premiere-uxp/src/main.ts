@@ -36,6 +36,18 @@ const languageSelect = document.querySelector<HTMLSelectElement>("#language");
 const engineSelect = document.querySelector<HTMLSelectElement>("#engine");
 const comparisonTabs = document.querySelector<HTMLElement>("#comparison-tabs");
 
+function configureHostFeatures(): void {
+  try {
+    const hostVersion = String(require("uxp").host?.version ?? "0");
+    const hostMajor = Number.parseInt(hostVersion.split(".")[0] ?? "0", 10);
+    if (insertGraphicsButton) insertGraphicsButton.hidden = !Number.isFinite(hostMajor) || hostMajor < 27;
+  } catch {
+    if (insertGraphicsButton) insertGraphicsButton.hidden = true;
+  }
+}
+
+configureHostFeatures();
+
 function setStatus(message: string): void {
   if (statusLabel) statusLabel.textContent = message;
 }
