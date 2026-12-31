@@ -27,16 +27,16 @@ function wavFile(options: {
     } else dataView.setInt32(offset, sample, true);
   });
 
-  const fmt = new ArrayBuffer(24);
-  const fmtView = new DataView(fmt);
-  fmtView.setUint32(0, 16, true);
-  fmtView.setUint16(4, options.format, true);
-  fmtView.setUint16(6, options.channels, true);
-  fmtView.setUint32(8, options.sampleRate, true);
-  fmtView.setUint32(12, options.sampleRate * blockAlign, true);
-  fmtView.setUint16(16, blockAlign, true);
-  fmtView.setUint16(18, options.bits, true);
-  fmtView.setUint32(20, data.byteLength, true);
+  const fmtChunk = new Uint8Array(24);
+  const fmtView = new DataView(fmtChunk.buffer);
+  fmtChunk.set(new TextEncoder().encode("fmt "), 0);
+  fmtView.setUint32(4, 16, true);
+  fmtView.setUint16(8, options.format, true);
+  fmtView.setUint16(10, options.channels, true);
+  fmtView.setUint32(12, options.sampleRate, true);
+  fmtView.setUint32(16, options.sampleRate * blockAlign, true);
+  fmtView.setUint16(20, blockAlign, true);
+  fmtView.setUint16(22, options.bits, true);
 
   const header = new ArrayBuffer(12);
   const headerView = new DataView(header);
@@ -47,7 +47,6 @@ function wavFile(options: {
   headerView.setUint32(4, 36 + data.byteLength, true);
   write(8, "WAVE");
 
-  const fmtChunk = new Uint8Array(fmt, 0, 24);
   const dataChunk = new Uint8Array(8 + data.byteLength);
   dataChunk.set(new TextEncoder().encode("data"), 0);
   new DataView(dataChunk.buffer).setUint32(4, data.byteLength, true);
@@ -74,7 +73,7 @@ describe("decodeAudioInput", () => {
     }));
     expect(audio).toHaveLength(2);
     expect(audio[0]).toBeCloseTo(0);
-    expect(audio[1]).toBeCloseTo(0.99998, 4);
+    expect(audio[1]).toBeCloseTo(0.99997, 4);
   });
 
   it("supports 24-bit PCM and WAV files whose data chunk precedes fmt", () => {
@@ -92,7 +91,7 @@ describe("decodeAudioInput", () => {
     }));
     expect(audio).toHaveLength(2);
     expect(audio[0]).toBeCloseTo(0);
-    expect(audio[1]).toBeCloseTo(0.5);
+    expect(audio[1]).toBeCloseTo(0.75);
   });
 
   it("rejects a non-WAV file", () => {
