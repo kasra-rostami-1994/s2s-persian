@@ -1,7 +1,7 @@
 import { toSrt } from "@s2s-persian/subtitles";
 import type { AudioInput, SpeechLanguage, Transcript, TranscriptSegment } from "@s2s-persian/core";
-import { readAudioFile, transcribeAudioInput } from "./asr.js";
-import { transcribeTinyAsr } from "./tinyasr.js";
+import { readAudioFile, releaseWhisperRuntime, transcribeAudioInput } from "./asr.js";
+import { releaseTinyAsrRuntime, transcribeTinyAsr } from "./tinyasr.js";
 import { exportActiveSequenceAudio } from "./premiere.js";
 import { checkAndInstallUpdate } from "./updater.js";
 
@@ -154,6 +154,9 @@ async function runEngines(input: AudioInput): Promise<void> {
         comparisonResults[engine] = await transcribeWithEngine(input, engine, language);
       } catch (error) {
         comparisonErrors[engine] = error instanceof Error ? error.message : String(error);
+      } finally {
+        if (engine === "tinyasr") await releaseTinyAsrRuntime().catch(() => undefined);
+        else await releaseWhisperRuntime().catch(() => undefined);
       }
       renderComparisonTabs();
     }
