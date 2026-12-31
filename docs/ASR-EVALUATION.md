@@ -53,3 +53,8 @@ Keep reference transcripts private where needed and do not commit personal recor
 ## Licensing
 
 Before distributing model weights, runtime binaries, or copied source, verify the upstream repository's license and any separate model-weight terms. Keep third-party notices and attribution with the packaged build.
+
+
+## Additional engine candidates
+
+The current implementation includes TinyASR (Persian `fa.tzf` and English `en-ru-uk.tzf`) and whisper.cpp multilingual Base. They must be evaluated on the same locally recorded or properly licensed Persian, English, and code-switched clips. Report WER/CER, timing deviation, processing time, peak memory, model download size, and failure cases separately. Upstream benchmark figures are not S2S benchmark results. Do not declare a winner until the same reference corpus has been processed by both engines.
