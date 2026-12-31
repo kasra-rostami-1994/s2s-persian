@@ -161,9 +161,9 @@ async function runEngines(input: AudioInput): Promise<void> {
       } catch (error) {
         comparisonErrors[engine] = error instanceof Error ? error.message : String(error);
       } finally {
+        comparisonDurations[engine] = performance.now() - startedAt;
         if (engine === "tinyasr") await releaseTinyAsrRuntime().catch(() => undefined);
         else await releaseWhisperRuntime().catch(() => undefined);
-        comparisonDurations[engine] = performance.now() - startedAt;
       }
       renderComparisonTabs();
     }
