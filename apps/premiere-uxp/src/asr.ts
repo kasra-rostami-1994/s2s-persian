@@ -210,3 +210,14 @@ export async function transcribeAudioFile(
 ): Promise<Transcript> {
   return transcribeAudioInput(await readAudioFile(file, onProgress), language, onProgress);
 }
+
+export async function releaseWhisperRuntime(): Promise<void> {
+  const pending = whisperModulePromise;
+  if (!pending) return;
+  try {
+    const runtime = await pending;
+    runtime.free();
+  } finally {
+    whisperModulePromise = undefined;
+  }
+}
