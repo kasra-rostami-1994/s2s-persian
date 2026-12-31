@@ -43,7 +43,7 @@ Both engines implement the same application-level input/output contract: WAV inp
 ### Comparison mode
 
 - Both providers receive the same decoded audio input.
-- They run sequentially, not concurrently, to reduce peak memory consumption.
+- They run sequentially, not concurrently. The adapter explicitly frees each provider's model/runtime references before starting the next provider.
 - Results are kept separately; the user can switch between them, edit the selected result, and export only the active result.
 - A failure in one provider does not discard a successful result from the other provider.
 
