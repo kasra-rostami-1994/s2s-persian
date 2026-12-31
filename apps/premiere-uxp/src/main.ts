@@ -50,6 +50,9 @@ function renderTranscript(): void {
     const text = document.createElement("textarea");
     text.className = "segment-text";
     text.rows = 2;
+    text.dir = "auto";
+    text.style.textAlign = "start";
+    text.style.unicodeBidi = "plaintext";
     text.value = segment.text;
     text.setAttribute("aria-label", `Subtitle ${index + 1}`);
     text.addEventListener("input", () => { segment.text = text.value; });
