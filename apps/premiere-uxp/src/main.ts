@@ -341,7 +341,7 @@ try {
     panels: {
       s2sPersianPanel: {
         create: () => setStatus("S2S Persian panel initialized in Premiere Pro 2026."),
-        show: () => setStatus("S2S Persian 0.4.1 is ready · Whisper Base default, TinyASR selectable.")
+        show: () => setStatus("S2S Persian 0.4.2 is ready · Whisper Base default, TinyASR selectable.")
       }
     }
   });
@@ -349,4 +349,4 @@ try {
   const message = error instanceof Error ? error.message : String(error);
   setStatus("Panel lifecycle registration warning: " + message);
 }
-setStatus("S2S Persian 0.4.1 · Premiere Pro 2026 · Whisper Base default, TinyASR selectable.");
+setStatus("S2S Persian 0.4.2 · Premiere Pro 2026 · Whisper Base default, TinyASR selectable.");
