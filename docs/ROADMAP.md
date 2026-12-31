@@ -7,13 +7,13 @@
 - [x] Create the Premiere UXP panel and local file picker.
 - [x] Add a pinned whisper.cpp WebAssembly build definition.
 - [x] Add a local multilingual Whisper base model loader with checksum validation and persistent caching.
-- [x] Add WAV PCM16/float32 decoding, mono downmix, and 16 kHz resampling.
+- [x] Add WAV PCM 8/16/24/32-bit and float32/64 decoding, mono downmix, and 16 kHz resampling.
 - [x] Connect timestamped Whisper segments to the shared transcript types.
-- [x] Add editable transcript segments and UTF-8 SRT export.
+- [x] Add editable transcript segments and UTF-8 SRT export.\n- [x] Add SRT save/import into the active Premiere Project panel for native caption placement.\n- [x] Add Premiere 27.0+ MOGRT insertion with per-segment editable Source Text and duration.
 - [x] Add full active-sequence audio rendering through Premiere EncoderManager and a user-selected audio-only WAV preset.
 - [x] Add GitHub Release update checking, SHA-256 verification, and CCX installer handoff.
 - [x] Add CI build and tag-triggered CCX release packaging workflows.
-- [ ] Complete CI validation of the Emscripten build and UXP bundle.
+- [ ] Complete CI validation of the latest 0.4.0 Emscripten build, UXP bundle, and new WAV regression tests.
 - [ ] Load and run the plugin inside Premiere Pro 2026 on the user's machine.
 - [ ] Validate Persian RTL, ZWNJ, punctuation, and mixed Persian/English text in the actual UXP panel.
 - [ ] Benchmark Whisper base against a permission-cleared Persian/English evaluation set.
@@ -34,7 +34,7 @@
 - [x] Read the active sequence through Premiere UXP APIs.
 - [x] Render the full active sequence to a temporary WAV through EncoderManager and an audio-only export preset.
 - [ ] Add selected-clip-only rendering without requiring a full sequence export.
-- [ ] Create native Premiere caption tracks from the reviewed transcript.
+- [ ] Directly create CaptionTrack items through UXP (not exposed by the documented 26.x API; current workflow imports SRT into the Project panel).
 - [ ] Preserve sequence frame rate, start offset, and caption timing.
 - [ ] Add undo-safe operations and project-safe recovery.
 - [ ] Test on representative 23.976, 24, 25, 29.97, and 30 fps projects.
