@@ -19,6 +19,7 @@ let selectedAudio: UxpFileEntry | null = null;
 let transcript: Transcript | null = null;
 let comparisonResults: Partial<Record<EngineKey, Transcript>> = {};
 let comparisonErrors: Partial<Record<EngineKey, string>> = {};
+let comparisonDurations: Partial<Record<EngineKey, number>> = {};
 let activeComparisonEngine: EngineKey = "tinyasr";
 
 const chooseButton = document.querySelector<HTMLButtonElement>("#choose-audio");
@@ -88,9 +89,12 @@ function renderComparisonTabs(): void {
     button.type = "button";
     button.className = entry.key === activeComparisonEngine ? "comparison-tab active" : "comparison-tab";
     button.disabled = !result;
+    const duration = comparisonDurations[entry.key];
+    const elapsed = typeof duration === "number" ? `${(duration / 1000).toFixed(1)}s` : "";
     button.textContent = result
-      ? `${entry.label} · ${result.segments.length} segments`
+      ? `${entry.label} · ${elapsed} · ${result.segments.length} segments`
       : `${entry.label} · ${error ? "failed" : "pending"}`;
+    if (error) button.title = error;
     button.addEventListener("click", () => {
       if (!result) return;
       activeComparisonEngine = entry.key;
@@ -107,6 +111,7 @@ function resetTranscripts(): void {
   transcript = null;
   comparisonResults = {};
   comparisonErrors = {};
+  comparisonDurations = {};
   activeComparisonEngine = "tinyasr";
   if (editor) editor.replaceChildren();
   if (comparisonTabs) {
@@ -147,6 +152,7 @@ async function runEngines(input: AudioInput): Promise<void> {
 
   if (selectedEngine === "compare") {
     for (const engine of ["tinyasr", "whisper"] as const) {
+      const startedAt = performance.now();
       try {
         setStatus(engine === "tinyasr"
           ? "Comparison 1/2 · Running TinyASR locally…"
@@ -157,6 +163,7 @@ async function runEngines(input: AudioInput): Promise<void> {
       } finally {
         if (engine === "tinyasr") await releaseTinyAsrRuntime().catch(() => undefined);
         else await releaseWhisperRuntime().catch(() => undefined);
+        comparisonDurations[engine] = performance.now() - startedAt;
       }
       renderComparisonTabs();
     }
