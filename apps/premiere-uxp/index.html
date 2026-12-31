@@ -13,7 +13,7 @@
       .card { padding: 14px; border: 1px solid #414141; border-radius: 10px; background: #292929; }
       button, select { min-height: 36px; padding: 8px 12px; border: 0; border-radius: 6px; background: #e6a23c; color: #171717; font-weight: 700; }
       button.secondary { background: #3b3b3b; color: #f4f4f4; border: 1px solid #555; }
-      button:disabled { opacity: .5; }
+      button:disabled, select:disabled { opacity: .5; }
       select { width: 100%; background: #1e1e1e; color: #f4f4f4; border: 1px solid #555; }
       #status { overflow-wrap: anywhere; font-size: 12px; color: #c9c9c9; }
       .eyebrow { color: #e6a23c; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
@@ -24,6 +24,9 @@
       .segment-text { box-sizing: border-box; width: 100%; min-height: 54px; resize: vertical; background: #1e1e1e; color: #f4f4f4; border: 1px solid #555; border-radius: 6px; padding: 8px; font: inherit; line-height: 1.5; }
       .actions { display: flex; gap: 8px; flex-wrap: wrap; }
       .actions button { flex: 1; }
+      .comparison-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
+      .comparison-tab { flex: 1; min-width: 120px; background: #343434; color: #ddd; border: 1px solid #555; }
+      .comparison-tab.active { background: #e6a23c; color: #171717; border-color: #e6a23c; }
       #transcript-editor:empty::after { content: "Your timestamped transcript will appear here."; color: #777; font-size: 12px; }
     </style>
   </head>
@@ -33,9 +36,9 @@
         <div class="eyebrow">Local-first · Persian + English</div>
         <div class="row">
           <h1>S2S Persian</h1>
-          <span class="muted">v0.2.0 · Premiere 2026</span>
+          <span class="muted">v0.3.0 · Premiere 2026</span>
         </div>
-        <p>Offline-capable speech recognition and subtitle editing. Audio is processed locally.</p>
+        <p>Two on-device speech recognition engines. Audio stays on your computer.</p>
       </section>
       <section class="card">
         <strong>1. Audio source · فایل صوتی</strong>
@@ -50,23 +53,27 @@
         </select>
       </section>
       <section class="card">
+        <strong>2. Recognition engine · موتور تشخیص</strong>
+        <p>TinyASR is the lightweight default. Whisper is available as an alternative. Compare both runs the same audio through each engine sequentially.</p>
+        <select id="engine">
+          <option value="tinyasr">TinyASR · about 36 MB (Persian) / 32 MB (English)</option>
+          <option value="whisper">Whisper · about 142 MiB</option>
+          <option value="compare">Compare both · مقایسه هر دو</option>
+        </select>
+        <p>Each model is downloaded only when first needed, verified, and cached locally. Auto language detection for TinyASR uses its small Tinylid model.</p>
+        <button id="transcribe" type="button" disabled>Transcribe · شروع تبدیل</button>
+      </section>
+      <section class="card">
         <strong>Premiere timeline · تایم‌لاین پریمیر</strong>
         <p>Transcribe the active sequence. Select an audio-only WAV export preset (.epr) when prompted; Premiere renders the full sequence to a temporary WAV before local recognition.</p>
         <button id="transcribe-sequence" type="button">Transcribe active sequence · تبدیل تایم‌لاین</button>
       </section>
       <section class="card">
         <div class="row">
-          <strong>2. Local transcription · تبدیل گفتار</strong>
-          <span class="muted">Whisper base</span>
-        </div>
-        <p>The multilingual Whisper model is downloaded once (about 142 MB), verified, and cached on this device.</p>
-        <button id="transcribe" type="button" disabled>Transcribe · شروع تبدیل</button>
-      </section>
-      <section class="card">
-        <div class="row">
           <strong>3. Review subtitles · ویرایش زیرنویس</strong>
           <button class="secondary" id="export-srt" type="button" disabled>Export SRT</button>
         </div>
+        <div id="comparison-tabs" class="comparison-tabs" hidden></div>
         <div id="transcript-editor"></div>
       </section>
       <section class="card">
