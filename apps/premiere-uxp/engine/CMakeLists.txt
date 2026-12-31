@@ -20,8 +20,19 @@ add_executable(s2s-whisper-uxp whisper-uxp.cpp)
 target_include_directories(s2s-whisper-uxp PRIVATE "${WHISPER_CPP_SOURCE_DIR}/include")
 target_link_libraries(s2s-whisper-uxp PRIVATE whisper)
 target_compile_options(s2s-whisper-uxp PRIVATE -O3 -msimd128)
+target_link_options(s2s-whisper-uxp PRIVATE
+  "--bind"
+  "-sMODULARIZE=1"
+  "-sEXPORT_NAME=createS2SWhisper"
+  "-sSINGLE_FILE=1"
+  "-sFORCE_FILESYSTEM=1"
+  "-sALLOW_MEMORY_GROWTH=1"
+  "-sINITIAL_MEMORY=536870912"
+  "-sMAXIMUM_MEMORY=2147483648"
+  "-sEXPORTED_RUNTIME_METHODS=['FS']"
+  "-sENVIRONMENT=web"
+)
 
 set_target_properties(s2s-whisper-uxp PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin"
-  LINK_FLAGS "--bind -s MODULARIZE=1 -s EXPORT_NAME='createS2SWhisper' -s SINGLE_FILE=1 -s FORCE_FILESYSTEM=1 -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=536870912 -s MAXIMUM_MEMORY=2147483648 -s EXPORTED_RUNTIME_METHODS=['FS'] -s ENVIRONMENT=web"
 )
