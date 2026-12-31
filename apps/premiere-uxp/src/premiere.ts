@@ -173,9 +173,9 @@ export async function insertTranscriptAsMogrt(
     if (!trackItem) throw new Error(`Premiere did not return a video graphic for subtitle ${index + 1}.`);
 
     await setTextOnMogrt(trackItem, segment.text);
-    const endAction = trackItem.createSetEndAction(tickTime(segment.endMs / 1000));
     let endUpdated = false;
     project.lockedAccess(() => {
+      const endAction = trackItem.createSetEndAction(tickTime(segment.endMs / 1000));
       endUpdated = project.executeTransaction((compoundAction: any) => {
         compoundAction.addAction(endAction);
       }, "Set S2S Persian graphic duration");
