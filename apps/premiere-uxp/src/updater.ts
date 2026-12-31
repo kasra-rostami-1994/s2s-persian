@@ -16,7 +16,7 @@ type GitHubRelease = {
 
 const OWNER = "kasra-rostami-1994";
 const REPOSITORY = "s2s-persian";
-const CURRENT_VERSION = "0.3.0";
+const CURRENT_VERSION = "0.4.0";
 const PACKAGE_NAME = "S2S-Persian.ccx";
 
 function compareVersions(left: string, right: string): number {
