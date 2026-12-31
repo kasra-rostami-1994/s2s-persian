@@ -9,14 +9,17 @@
 
 ## Features in the current integration build
 
-- Local multilingual Whisper.cpp WebAssembly inference.
+- Local TinyASR and whisper.cpp WebAssembly inference.
+- TinyASR uses a compact Persian model (about 36 MiB) or English model (about 32 MiB); shared VAD and language-detection assets are fetched only when required.
+- Whisper uses the multilingual Base model (about 142 MiB).
+- Select TinyASR, Whisper, or sequentially compare both on the same audio.
+- Per-engine processing-time and segment-count feedback in comparison mode.
 - Persian, English, or automatic language selection.
 - WAV PCM16 / float32 decoding, stereo-to-mono mixdown, and 16 kHz resampling.
-- Timestamped editable transcript segments.
-- UTF-8 SRT export.
+- Timestamped editable transcript segments and UTF-8 SRT export.
 - In-panel GitHub update check, SHA-256 verification, and CCX installer handoff.
 
-The first model download is about 142 MB. It is verified and cached in the plugin's persistent UXP data folder. Audio is not uploaded.
+Each engine's assets are downloaded only when needed, integrity-checked, and cached in the plugin's persistent UXP data folder. Audio is not uploaded.
 
 ## Build the UXP panel
 
@@ -27,7 +30,7 @@ Then run:
     pnpm --filter @s2s-persian/premiere-uxp build
     pnpm --filter @s2s-persian/premiere-uxp typecheck
 
-The plugin loads dist/main.js and dist/whisper.js.
+The plugin loads dist/main.js, dist/whisper.js, and the pinned dist/tinyasr.wasm runtime.
 
 ## Install for development
 
