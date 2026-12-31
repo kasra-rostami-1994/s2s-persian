@@ -10,7 +10,7 @@ The active product build targets Adobe Premiere Pro 2026 (26.0+) through UXP Man
         src/
           asr.ts         shared WAV decoder and Whisper adapter
           tinyasr.ts     TinyASR C-API/WebAssembly adapter and asset cache
-          main.ts        UXP panel, engine selection, comparison, SRT export
+          main.ts        UXP panel, engine selection, comparison, SRT export/import, graphics
           premiere.ts    active-sequence audio export
           updater.ts     GitHub Release check, digest validation, CCX handoff
     packages/
@@ -55,7 +55,7 @@ Both engines implement the same application-level input/output contract: WAV inp
 4. The selected provider loads its verified runtime and model assets from UXP persistent storage, downloading missing assets when necessary.
 5. Provider output is normalized to shared transcript segments.
 6. The panel renders editable segment text while preserving timing.
-7. The subtitle package serializes the selected transcript as UTF-8 SRT.
+7. The subtitle package serializes the selected transcript as UTF-8 SRT.\n8. The SRT can be imported into the active Premiere project bin for placement as a native caption item.\n9. On Premiere 27.0+, a text-editable MOGRT can be duplicated per segment and populated through the MogrtText API.
 
 ## Update architecture
 
@@ -70,7 +70,7 @@ Both engines implement the same application-level input/output contract: WAV inp
 - Shared core and subtitle packages must not import Adobe UXP or Premiere DOM types.
 - The UXP runtime, TinyASR C-API exports, model loading, and Premiere EncoderManager integration still require end-to-end validation inside Premiere Pro 2026. CI compilation alone does not prove host compatibility.
 - The current WAV decoder supports PCM 16-bit or IEEE float32, mono/stereo, and caps each input at 10 minutes.
-- Selected-clip-only rendering and native caption-track insertion remain future milestones.
+- Selected-clip-only rendering remains a future milestone. Premiere 26.x does not expose a documented UXP API to create CaptionTrack items directly; the supported workflow is to import SRT into the Project panel and place it on the sequence. Editable MOGRT Source Text manipulation is available from Premiere 27.0; it is version-gated and requires a user-provided text-editable template.
 - Single-threaded WebAssembly avoids requiring cross-origin isolation and SharedArrayBuffer. It may be slower than upstream multithreaded browser benchmarks.
 - After Effects is out of scope for this Premiere 2026 milestone.
 
