@@ -1,51 +1,58 @@
 # Roadmap
 
-## Milestone 0 — Technical feasibility and host compatibility
+## Milestone 0 — Premiere 2026 foundation
 
-- [x] Create independent public repository.
-- [x] Define shared transcript and subtitle contracts.
-- [x] Add a Premiere CEP compatibility panel for the 2024-era host line.
-- [x] Add a Premiere UXP panel shell for Premiere 25.6+.
-- [x] Add a bilingual CEP caption editor and shared SRT serialization.
-- [x] Document source download, build, installation, and current limitations.
-- [ ] Validate the CEP panel inside Premiere Pro 2024 on Windows and macOS.
-- [ ] Validate the UXP panel inside the user's installed Premiere 2026.
-- [ ] Confirm UXP Developer Tool setup and package loading.
-- [ ] Test file picker and save picker with a short WAV sample in both host adapters.
-- [ ] Benchmark local WASM inference candidates in the actual Premiere runtimes.
-- [ ] Verify Persian RTL, ZWNJ, and mixed-script rendering in both panels.
+- [x] Create the public repository and shared transcript/SRT contracts.
+- [x] Set Premiere Pro 2026 (26.0+) as the only active host target.
+- [x] Create the Premiere UXP panel and local file picker.
+- [x] Add a pinned whisper.cpp WebAssembly build definition.
+- [x] Add a local multilingual Whisper base model loader with checksum validation and persistent caching.
+- [x] Add WAV PCM16/float32 decoding, mono downmix, and 16 kHz resampling.
+- [x] Connect timestamped Whisper segments to the shared transcript types.
+- [x] Add editable transcript segments and UTF-8 SRT export.
+- [x] Add GitHub Release update checking, SHA-256 verification, and CCX installer handoff.
+- [x] Add CI build and tag-triggered CCX release packaging workflows.
+- [ ] Complete CI validation of the Emscripten build and UXP bundle.
+- [ ] Load and run the plugin inside Premiere Pro 2026 on the user's machine.
+- [ ] Validate Persian RTL, ZWNJ, punctuation, and mixed Persian/English text in the actual UXP panel.
+- [ ] Benchmark Whisper base against a permission-cleared Persian/English evaluation set.
+- [ ] Test long-form audio and memory use on real editing workstations.
 
-## Milestone 1 — Shared local transcription PoC
+## Milestone 1 — Robust file transcription
 
-- [ ] Decode/resample supported audio to the ASR input format.
-- [ ] Run a replaceable local ASR provider (TinyASR remains a candidate pending license and runtime validation).
-- [ ] Return timestamped Persian/English segments.
-- [ ] Connect the shared transcript editor to both Premiere adapters.
-- [ ] Export valid UTF-8 SRT from both adapters.
-- [ ] Test end-to-end in Premiere Pro on Windows and macOS where available.
+- [ ] Add download progress, pause/cancel, retry, and cache repair for the model.
+- [ ] Add chunked transcription for recordings longer than 10 minutes.
+- [ ] Add support for MP3, AAC, M4A, and common video sources using a UXP-compatible local decoder.
+- [ ] Compare Whisper base with Whisper small and other multilingual candidates for Persian accuracy.
+- [ ] Add word-level timestamps and optional punctuation/normalization controls.
+- [ ] Add proper RTL editing, ZWNJ-safe operations, and bilingual panel localization.
+- [ ] Add transcript autosave and crash recovery.
 
-## Milestone 2 — Premiere workflow
+## Milestone 2 — Premiere timeline workflow
 
-- [ ] Read selected clip/sequence context through supported Premiere APIs.
-- [ ] Investigate native caption-track creation and import APIs.
-- [ ] Add captions to the active sequence with undo-safe host operations.
-- [ ] Add transcript persistence and project-safe recovery.
+- [ ] Read active sequence and selected clip context through supported Premiere UXP APIs.
+- [ ] Extract or render selected timeline audio without requiring manual export.
+- [ ] Create native Premiere caption tracks from the reviewed transcript.
+- [ ] Preserve sequence frame rate, start offset, and caption timing.
+- [ ] Add undo-safe operations and project-safe recovery.
+- [ ] Test on representative 23.976, 24, 25, 29.97, and 30 fps projects.
 
-## Milestone 3 — After Effects
+## Milestone 3 — Updates and distribution
 
-- [ ] Verify stable UXP availability and minimum supported version.
-- [ ] Implement an AE-specific host adapter.
-- [ ] Create text layers from shared transcript segments.
-- [ ] Add basic timing and kinetic typography presets.
+- [x] Implement in-panel release check and verified CCX download.
+- [x] Implement tag-triggered release packaging workflow.
+- [ ] Validate the UXP CLI packaging workflow in GitHub Actions.
+- [ ] Publish the first stable release after Premiere runtime testing and user approval.
+- [ ] Confirm Creative Cloud Desktop installation and update behavior on Windows and macOS.
+- [ ] Add update rollback/recovery guidance.
+- [ ] Select and add a project license before public distributable release.
 
-## Milestone 4 — Quality and distribution
+## Milestone 4 — Other Adobe hosts
 
-- [ ] Persian/English evaluation set with permission-cleared audio.
-- [ ] Timestamp accuracy and word error rate benchmarks.
-- [ ] Installer/package validation across supported host versions.
-- [ ] Privacy documentation and explicit cloud consent UX.
-- [ ] Public release and versioning policy.
+- [ ] Revisit Premiere 2024–2025 support only if needed; reactivate CEP or another supported adapter then.
+- [ ] Verify stable After Effects UXP availability and required APIs.
+- [ ] Implement an AE-specific adapter only after the Premiere workflow is stable.
 
 ## Working rules
 
-Work in small, reviewable commits on `foundation` until the first milestone is approved. Do not deploy, publish a release, add paid services, or merge to `main` without explicit approval.
+Work in small, reviewable commits on foundation. Do not merge to main, publish a release, or distribute a production installer without explicit approval.
