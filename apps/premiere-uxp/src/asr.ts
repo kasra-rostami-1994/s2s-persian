@@ -15,8 +15,8 @@ type WhisperModule = {
 };
 
 const MODEL_FILE = "ggml-base.bin";
-const MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-base.bin?download=true";
-const MODEL_SHA1 = "465707469ff3a37a2b9b8d8f89f2f99de7299dac";
+const MODEL_URL = "https://huggingface.co/ggerganov/whisper.cpp/resolve/fb5ed9369c26eaf08392504d8446da431e0fffb9/ggml-base.bin";
+const MODEL_SHA256 = "60ed5bc3dd14eea856493d334349b405782ddcaf0028d4b5df4088345fba2efe";
 const MODEL_MIN_BYTES = 100 * 1024 * 1024;
 
 let whisperModulePromise: Promise<WhisperModule> | undefined;
@@ -25,8 +25,8 @@ function bytesToHex(bytes: Uint8Array): string {
   return Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-async function sha1(data: ArrayBuffer): Promise<string> {
-  return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-1", data)));
+async function sha256(data: ArrayBuffer): Promise<string> {
+  return bytesToHex(new Uint8Array(await crypto.subtle.digest("SHA-256", data)));
 }
 
 function asArrayBuffer(data: ArrayBuffer | Uint8Array): ArrayBuffer {
@@ -116,7 +116,7 @@ async function loadModelBytes(onProgress: (message: string) => void): Promise<Ar
   try {
     modelFile = await dataFolder.getEntry(MODEL_FILE);
     const cached = asArrayBuffer(await modelFile.read({ format: formats.binary }));
-    if (cached.byteLength >= MODEL_MIN_BYTES && await sha1(cached) === MODEL_SHA1) return cached;
+    if (cached.byteLength >= MODEL_MIN_BYTES && await sha256(cached) === MODEL_SHA256) return cached;
     await modelFile.delete();
   } catch {
     modelFile = undefined;
@@ -127,7 +127,7 @@ async function loadModelBytes(onProgress: (message: string) => void): Promise<Ar
   if (!response.ok) throw new Error(`Model download failed (HTTP ${response.status}).`);
   const downloaded = await response.arrayBuffer();
   if (downloaded.byteLength < MODEL_MIN_BYTES) throw new Error("The downloaded model is incomplete.");
-  if (await sha1(downloaded) !== MODEL_SHA1) throw new Error("Whisper model checksum verification failed.");
+  if (await sha256(downloaded) !== MODEL_SHA256) throw new Error("Whisper model checksum verification failed.");
 
   modelFile = await dataFolder.createFile(MODEL_FILE, { overwrite: true });
   await modelFile.write(downloaded, { format: formats.binary });
