@@ -8,16 +8,23 @@
       :root { color-scheme: dark; font-family: Arial, sans-serif; }
       body { margin: 0; padding: 16px; background: #202020; color: #f4f4f4; }
       h1 { margin: 0 0 6px; font-size: 20px; }
-      p { color: #b8b8b8; line-height: 1.5; }
+      p { color: #b8b8b8; line-height: 1.45; font-size: 12px; }
       .panel { display: grid; gap: 12px; }
       .card { padding: 14px; border: 1px solid #414141; border-radius: 10px; background: #292929; }
-      button { min-height: 38px; padding: 8px 12px; border: 0; border-radius: 6px; background: #e6a23c; color: #171717; font-weight: 700; cursor: pointer; }
+      button, select { min-height: 36px; padding: 8px 12px; border: 0; border-radius: 6px; background: #e6a23c; color: #171717; font-weight: 700; }
       button.secondary { background: #3b3b3b; color: #f4f4f4; border: 1px solid #555; }
-      button:disabled { opacity: .5; cursor: default; }
+      button:disabled { opacity: .5; }
+      select { width: 100%; background: #1e1e1e; color: #f4f4f4; border: 1px solid #555; }
       #status { overflow-wrap: anywhere; font-size: 12px; color: #c9c9c9; }
       .eyebrow { color: #e6a23c; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
       .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
       .muted { font-size: 11px; color: #888; }
+      .segment { border-top: 1px solid #454545; padding: 10px 0; }
+      .segment-time { font-size: 11px; color: #e6a23c; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+      .segment-text { box-sizing: border-box; width: 100%; min-height: 54px; resize: vertical; background: #1e1e1e; color: #f4f4f4; border: 1px solid #555; border-radius: 6px; padding: 8px; font: inherit; line-height: 1.5; }
+      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+      .actions button { flex: 1; }
+      #transcript-editor:empty::after { content: "Your timestamped transcript will appear here."; color: #777; font-size: 12px; }
     </style>
   </head>
   <body>
@@ -28,26 +35,42 @@
           <h1>S2S Persian</h1>
           <span class="muted">v0.2.0 · Premiere 2026</span>
         </div>
-        <p>Speech-to-text and subtitle workflow for Adobe Premiere Pro.</p>
+        <p>Offline-capable speech recognition and subtitle editing. Audio is processed locally.</p>
       </section>
       <section class="card">
-        <strong>1. Audio source</strong>
-        <p>Choose a WAV audio file. Audio stays on your device.</p>
-        <button id="choose-audio" type="button">Choose WAV audio</button>
+        <strong>1. Audio source · فایل صوتی</strong>
+        <p>WAV · PCM 16-bit or float32 · mono/stereo · up to 10 minutes in this build.</p>
+        <button id="choose-audio" type="button">Choose WAV audio · انتخاب فایل</button>
         <p id="selected-file">No file selected.</p>
-      </section>
-      <section class="card">
-        <strong>2. Local transcription</strong>
-        <p id="engine-status">Whisper.cpp local engine integration is in progress. No audio is uploaded.</p>
-        <button id="transcribe" type="button" disabled>Transcribe</button>
+        <label for="language">Transcription language · زبان</label>
+        <select id="language">
+          <option value="auto">Auto detect · تشخیص خودکار</option>
+          <option value="fa">Persian · فارسی</option>
+          <option value="en">English · انگلیسی</option>
+        </select>
       </section>
       <section class="card">
         <div class="row">
-          <strong>Plugin updates</strong>
+          <strong>2. Local transcription · تبدیل گفتار</strong>
+          <span class="muted">Whisper base</span>
+        </div>
+        <p>The multilingual Whisper model is downloaded once (about 142 MB), verified, and cached on this device.</p>
+        <button id="transcribe" type="button" disabled>Transcribe · شروع تبدیل</button>
+      </section>
+      <section class="card">
+        <div class="row">
+          <strong>3. Review subtitles · ویرایش زیرنویس</strong>
+          <button class="secondary" id="export-srt" type="button" disabled>Export SRT</button>
+        </div>
+        <div id="transcript-editor"></div>
+      </section>
+      <section class="card">
+        <div class="row">
+          <strong>Plugin updates · به‌روزرسانی</strong>
           <span class="muted">GitHub releases</span>
         </div>
-        <p>Check for a verified update and open its installer from this panel.</p>
-        <button class="secondary" id="update-plugin" type="button">Check for updates</button>
+        <p>Find a verified release, download the CCX installer, and open Adobe Creative Cloud Desktop.</p>
+        <button class="secondary" id="update-plugin" type="button">Check for updates · بررسی نسخه</button>
       </section>
       <p id="status" role="status">S2S Persian is ready.</p>
     </main>
