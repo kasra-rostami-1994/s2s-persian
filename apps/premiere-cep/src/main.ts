@@ -16,7 +16,6 @@ const $ = <T extends HTMLElement>(selector: string): T => {
   if (!element) throw new Error(`Missing UI element: ${selector}`);
   return element;
 };
-
 const status = $("#status");
 const cuesRoot = $("#cues");
 let selectedAudio = "";
@@ -108,7 +107,7 @@ function collectTranscript(): Transcript {
     if (!text || !Number.isFinite(startSeconds) || !Number.isFinite(endSeconds) || startSeconds < 0 || endSeconds <= startSeconds) {
       throw new Error(t().invalid);
     }
-    return { id: row.dataset.cueId || String(index + 1), text, startMs: Math.round(startSeconds * 1000), endMs: Math.round(endSeconds * 1000), language: "fa" };
+    return { id: row.dataset.cueId || String(index + 1), text, startMs: Math.round(startSeconds * 1000), endMs: Math.round(endSeconds * 1000) };
   });
   if (!segments.length) throw new Error(t().noCues);
   segments.sort((a, b) => a.startMs - b.startMs);
