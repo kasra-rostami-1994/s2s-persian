@@ -1,6 +1,7 @@
 import { toSrt } from "@s2s-persian/subtitles";
-import type { SpeechLanguage, Transcript, TranscriptSegment } from "@s2s-persian/core";
-import { transcribeAudioFile, transcribeAudioInput } from "./asr.js";
+import type { AudioInput, SpeechLanguage, Transcript, TranscriptSegment } from "@s2s-persian/core";
+import { readAudioFile, transcribeAudioInput } from "./asr.js";
+import { transcribeTinyAsr } from "./tinyasr.js";
 import { exportActiveSequenceAudio } from "./premiere.js";
 import { checkAndInstallUpdate } from "./updater.js";
 
@@ -12,9 +13,13 @@ type UxpFileEntry = {
   read: (options?: { format?: unknown }) => Promise<ArrayBuffer | Uint8Array>;
   write: (data: string | ArrayBuffer | Uint8Array, options?: { format?: unknown }) => Promise<void>;
 };
+type EngineKey = "tinyasr" | "whisper";
 
 let selectedAudio: UxpFileEntry | null = null;
 let transcript: Transcript | null = null;
+let comparisonResults: Partial<Record<EngineKey, Transcript>> = {};
+let comparisonErrors: Partial<Record<EngineKey, string>> = {};
+let activeComparisonEngine: EngineKey = "tinyasr";
 
 const chooseButton = document.querySelector<HTMLButtonElement>("#choose-audio");
 const transcribeButton = document.querySelector<HTMLButtonElement>("#transcribe");
@@ -25,6 +30,8 @@ const selectedFileLabel = document.querySelector<HTMLElement>("#selected-file");
 const statusLabel = document.querySelector<HTMLElement>("#status");
 const editor = document.querySelector<HTMLElement>("#transcript-editor");
 const languageSelect = document.querySelector<HTMLSelectElement>("#language");
+const engineSelect = document.querySelector<HTMLSelectElement>("#engine");
+const comparisonTabs = document.querySelector<HTMLElement>("#comparison-tabs");
 
 function setStatus(message: string): void {
   if (statusLabel) statusLabel.textContent = message;
@@ -62,6 +69,53 @@ function renderTranscript(): void {
   if (exportButton) exportButton.disabled = transcript.segments.length === 0;
 }
 
+function renderComparisonTabs(): void {
+  if (!comparisonTabs) return;
+  comparisonTabs.replaceChildren();
+  if (engineSelect?.value !== "compare") {
+    comparisonTabs.hidden = true;
+    return;
+  }
+  comparisonTabs.hidden = false;
+  const entries: Array<{ key: EngineKey; label: string }> = [
+    { key: "tinyasr", label: "TinyASR" },
+    { key: "whisper", label: "Whisper" }
+  ];
+  for (const entry of entries) {
+    const result = comparisonResults[entry.key];
+    const error = comparisonErrors[entry.key];
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = entry.key === activeComparisonEngine ? "comparison-tab active" : "comparison-tab";
+    button.disabled = !result;
+    button.textContent = result
+      ? `${entry.label} · ${result.segments.length} segments`
+      : `${entry.label} · ${error ? "failed" : "pending"}`;
+    button.addEventListener("click", () => {
+      if (!result) return;
+      activeComparisonEngine = entry.key;
+      transcript = result;
+      renderComparisonTabs();
+      renderTranscript();
+      setStatus(`Showing ${entry.label} result. Edit it if needed, then export the selected result as SRT.`);
+    });
+    comparisonTabs.appendChild(button);
+  }
+}
+
+function resetTranscripts(): void {
+  transcript = null;
+  comparisonResults = {};
+  comparisonErrors = {};
+  activeComparisonEngine = "tinyasr";
+  if (editor) editor.replaceChildren();
+  if (comparisonTabs) {
+    comparisonTabs.replaceChildren();
+    comparisonTabs.hidden = true;
+  }
+  if (exportButton) exportButton.disabled = true;
+}
+
 async function chooseAudioFile(): Promise<void> {
   try {
     const { localFileSystem } = require("uxp").storage;
@@ -71,54 +125,98 @@ async function chooseAudioFile(): Promise<void> {
       return;
     }
     selectedAudio = file;
-    transcript = null;
+    resetTranscripts();
     if (selectedFileLabel) selectedFileLabel.textContent = file.name;
     if (transcribeButton) transcribeButton.disabled = false;
-    if (exportButton) exportButton.disabled = true;
-    if (editor) editor.replaceChildren();
-    setStatus("WAV selected. Ready for local transcription.");
+    setStatus("WAV selected. Choose TinyASR, Whisper, or Compare both.");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setStatus(`Could not open the file picker: ${message}`);
   }
 }
 
+async function transcribeWithEngine(input: AudioInput, engine: EngineKey, language: SpeechLanguage): Promise<Transcript> {
+  if (engine === "tinyasr") return transcribeTinyAsr(input, language, setStatus);
+  return transcribeAudioInput(input, language, setStatus);
+}
+
+async function runEngines(input: AudioInput): Promise<void> {
+  resetTranscripts();
+  const language = (languageSelect?.value ?? "auto") as SpeechLanguage;
+  const selectedEngine = (engineSelect?.value ?? "tinyasr") as "tinyasr" | "whisper" | "compare";
+
+  if (selectedEngine === "compare") {
+    for (const engine of ["tinyasr", "whisper"] as const) {
+      try {
+        setStatus(engine === "tinyasr"
+          ? "Comparison 1/2 · Running TinyASR locally…"
+          : "Comparison 2/2 · Running Whisper locally…");
+        comparisonResults[engine] = await transcribeWithEngine(input, engine, language);
+      } catch (error) {
+        comparisonErrors[engine] = error instanceof Error ? error.message : String(error);
+      }
+      renderComparisonTabs();
+    }
+    const firstAvailable = comparisonResults.tinyasr ? "tinyasr" : "whisper";
+    const selected = comparisonResults[firstAvailable];
+    if (!selected) {
+      throw new Error(`Both engines failed. TinyASR: ${comparisonErrors.tinyasr ?? "unknown error"} · Whisper: ${comparisonErrors.whisper ?? "unknown error"}`);
+    }
+    activeComparisonEngine = firstAvailable;
+    transcript = selected;
+    renderComparisonTabs();
+    renderTranscript();
+    const failed = Object.entries(comparisonErrors).map(([engine, message]) => `${engine}: ${message}`).join(" · ");
+    setStatus(failed
+      ? `Comparison finished with one available result. ${failed}`
+      : "Comparison complete. Switch between TinyASR and Whisper above; edit the selected transcript and export it as SRT.");
+    return;
+  }
+
+  const engine = selectedEngine;
+  transcript = await transcribeWithEngine(input, engine, language);
+  renderTranscript();
+  setStatus(`${engine === "tinyasr" ? "TinyASR" : "Whisper"} transcription complete · ${transcript.segments.length} subtitle segments. Review the text before export.`);
+}
+
 async function runTranscription(): Promise<void> {
   if (!selectedAudio) return;
   if (transcribeButton) transcribeButton.disabled = true;
   if (chooseButton) chooseButton.disabled = true;
+  if (engineSelect) engineSelect.disabled = true;
+  if (languageSelect) languageSelect.disabled = true;
   try {
-    const language = (languageSelect?.value ?? "auto") as SpeechLanguage;
-    transcript = await transcribeAudioFile(selectedAudio, language, setStatus);
-    renderTranscript();
-    setStatus(`Transcription complete · ${transcript.segments.length} subtitle segments. Review the text before export.`);
+    const input = await readAudioFile(selectedAudio, setStatus);
+    await runEngines(input);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setStatus(`Transcription failed: ${message}`);
   } finally {
     if (transcribeButton) transcribeButton.disabled = !selectedAudio;
     if (chooseButton) chooseButton.disabled = false;
+    if (engineSelect) engineSelect.disabled = false;
+    if (languageSelect) languageSelect.disabled = false;
   }
 }
-
 
 async function runSequenceTranscription(): Promise<void> {
   if (sequenceButton) sequenceButton.disabled = true;
   if (chooseButton) chooseButton.disabled = true;
   if (transcribeButton) transcribeButton.disabled = true;
+  if (engineSelect) engineSelect.disabled = true;
+  if (languageSelect) languageSelect.disabled = true;
   try {
-    const language = (languageSelect?.value ?? "auto") as SpeechLanguage;
     const input = await exportActiveSequenceAudio(setStatus);
-    transcript = await transcribeAudioInput(input, language, setStatus);
-    renderTranscript();
-    setStatus("Sequence transcription complete · " + transcript.segments.length + " subtitle segments. Review the text before export.");
+    await runEngines(input);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
-    setStatus("Sequence transcription failed: " + message);
+    setStatus(`Sequence transcription failed: ${message}`);
   } finally {
     if (sequenceButton) sequenceButton.disabled = false;
     if (chooseButton) chooseButton.disabled = false;
     if (transcribeButton) transcribeButton.disabled = !selectedAudio;
+    if (engineSelect) engineSelect.disabled = false;
+    if (languageSelect) languageSelect.disabled = false;
   }
 }
 
@@ -129,7 +227,8 @@ async function exportSrt(): Promise<void> {
     const destination = await localFileSystem.getFileForSaving("s2s-persian-subtitles.srt");
     if (!destination) return;
     await destination.write(toSrt(transcript), { format: formats.utf8 });
-    setStatus("UTF-8 SRT exported successfully.");
+    const engineLabel = engineSelect?.value === "compare" ? activeComparisonEngine : engineSelect?.value ?? "selected";
+    setStatus(`UTF-8 SRT exported successfully from ${engineLabel}.`);
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setStatus(`Could not export SRT: ${message}`);
@@ -148,9 +247,21 @@ async function updatePlugin(): Promise<void> {
   }
 }
 
+try {
+  const savedEngine = localStorage.getItem("s2s-persian.engine");
+  if (engineSelect && ["tinyasr", "whisper", "compare"].includes(savedEngine ?? "")) {
+    engineSelect.value = savedEngine as "tinyasr" | "whisper" | "compare";
+  }
+} catch {
+  // Settings storage is optional; TinyASR remains the default.
+}
+engineSelect?.addEventListener("change", () => {
+  try { localStorage.setItem("s2s-persian.engine", engineSelect.value); } catch {}
+  renderComparisonTabs();
+});
 chooseButton?.addEventListener("click", () => void chooseAudioFile());
 transcribeButton?.addEventListener("click", () => void runTranscription());
 sequenceButton?.addEventListener("click", () => void runSequenceTranscription());
 exportButton?.addEventListener("click", () => void exportSrt());
 updateButton?.addEventListener("click", () => void updatePlugin());
-setStatus("S2S Persian 0.2.0 · Premiere Pro 2026 · local Whisper engine.");
+setStatus("S2S Persian 0.3.0 · Premiere Pro 2026 · TinyASR + Whisper local engines.");
