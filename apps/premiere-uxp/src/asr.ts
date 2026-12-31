@@ -104,7 +104,7 @@ export function decodeAudioInput(buffer: ArrayBuffer): Float32Array {
     const left = Math.floor(sourcePosition);
     const right = Math.min(left + 1, frameCount - 1);
     const fraction = sourcePosition - left;
-    resampled[index] = mono[left] * (1 - fraction) + mono[right] * fraction;
+    resampled[index] = (mono[left] ?? 0) * (1 - fraction) + (mono[right] ?? 0) * fraction;
   }
   return resampled;
 }
