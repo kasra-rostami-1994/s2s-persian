@@ -18,7 +18,7 @@ S2S Persian is a public development project for Persian and English speech-to-te
 
 ## Current limitations
 
-- The initial workflow accepts an explicitly selected WAV file. Direct extraction of audio from a Premiere timeline/sequence is not implemented.
+- File mode accepts a selected WAV file. Timeline mode can render the full active Premiere sequence to a temporary WAV using a user-selected audio-only WAV export preset (.epr). Selected-clip-only rendering is not implemented yet.
 - Captions can be edited and exported as SRT, but direct insertion into a native Premiere caption track is not implemented.
 - MP3, AAC, M4A, video decoding, long-file chunking, diarization, word-level timestamps, and live microphone transcription are not included.
 - Whisper base is a practical starting point, not a claim of best-in-class Persian accuracy. Benchmarking is still required.
@@ -68,7 +68,7 @@ After the engine build, run pnpm build, pnpm test, and pnpm typecheck.
 
 1. Select a WAV file.
 2. Choose Auto detect, Persian, or English.
-3. Select Transcribe. The first run downloads and verifies the model; later runs use the local cached copy.
+3. For a file, select Transcribe. For the active sequence, select Transcribe active sequence and choose an audio-only WAV export preset (.epr) when prompted. The first run downloads and verifies the model; later runs use the local cached copy.
 4. Review and edit each timestamped subtitle segment.
 5. Choose Export SRT to save a UTF-8 subtitle file.
 6. To check for a new plugin version, choose Check for updates. If a release is available, the verified CCX installer opens in Creative Cloud Desktop; confirm installation there and restart Premiere.
