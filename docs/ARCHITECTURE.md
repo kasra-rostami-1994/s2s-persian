@@ -2,11 +2,12 @@
 
 ## Current implementation target
 
-The first executable target is a Premiere Pro UXP panel. The shared TypeScript core must remain independent of Adobe host APIs so it can be reused by an After Effects adapter and by automated tests.
+The first executable targets are two Premiere Pro panels: a CEP adapter for Premiere Pro 2024 through 25.5, and a UXP adapter for Premiere Pro 25.6 and later. Both adapters must use the same host-independent TypeScript core. The shared core must not import CEP, ExtendScript, or UXP APIs.
 
 ```text
 apps/
-  premiere-uxp/       Premiere panel and host adapter
+  premiere-cep/       Legacy Premiere panel for 2024–25.5 (CEP + ExtendScript bridge)
+  premiere-uxp/       Modern Premiere panel for 25.6+ (UXP)
   after-effects-uxp/  Later host adapter (UXP beta/stable compatibility tracked separately)
 packages/
   core/               Transcript types, ASR provider contracts, language utilities
@@ -45,7 +46,7 @@ packages/
 
 ## Adobe host strategy
 
-Premiere is the first production host. Current Adobe documentation lists Premiere UXP support from Premiere Pro 25.6 and Manifest v5. After Effects has a UXP API reference and UXP development is available in the After Effects 27.1 Beta; the AE adapter therefore remains gated until stable availability and required API coverage are verified.
+Premiere is the first production host. Maintain two thin adapters: CEP for Premiere Pro 2024 through 25.5, and UXP (Manifest v5) for Premiere Pro 25.6 and later. Keep all transcription, audio normalization, transcript editing, and subtitle serialization in shared packages. After Effects has a UXP API reference and UXP development is available in the After Effects 27.1 Beta; the AE adapter therefore remains gated until stable availability and required API coverage are verified.
 
 ## Security and privacy
 
