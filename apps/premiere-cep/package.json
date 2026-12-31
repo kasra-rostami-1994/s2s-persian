@@ -8,6 +8,7 @@
     "typecheck": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@s2s-persian/core": "workspace:*",
     "@s2s-persian/subtitles": "workspace:*"
   },
   "devDependencies": {
