@@ -4,7 +4,7 @@ declare const require: (id: string) => any;
 
 type UxpFile = {
   name: string;
-  read: (options?: { format?: string }) => Promise<ArrayBuffer | Uint8Array>;
+  read: (options?: { format?: unknown }) => Promise<ArrayBuffer | Uint8Array>;
 };
 
 type WhisperModule = {
@@ -110,19 +110,19 @@ function decodeWav(buffer: ArrayBuffer): Float32Array {
 }
 
 async function loadModelBytes(onProgress: (message: string) => void): Promise<ArrayBuffer> {
-  const { localFileSystem } = require("uxp").storage;
+  const { localFileSystem, formats } = require("uxp").storage;
   const dataFolder = await localFileSystem.getDataFolder();
   let modelFile: any;
   try {
     modelFile = await dataFolder.getEntry(MODEL_FILE);
-    const cached = asArrayBuffer(await modelFile.read({ format: "binary" }));
+    const cached = asArrayBuffer(await modelFile.read({ format: formats.binary }));
     if (cached.byteLength >= MODEL_MIN_BYTES && await sha1(cached) === MODEL_SHA1) return cached;
     await modelFile.delete();
   } catch {
     modelFile = undefined;
   }
 
-  onProgress("Downloading the multilingual Whisper base model (about 142 MB)…");
+  onProgress("Downloading the multilingual Whisper base model (about 142 MiB)…");
   const response = await fetch(MODEL_URL);
   if (!response.ok) throw new Error(`Model download failed (HTTP ${response.status}).`);
   const downloaded = await response.arrayBuffer();
@@ -130,7 +130,7 @@ async function loadModelBytes(onProgress: (message: string) => void): Promise<Ar
   if (await sha1(downloaded) !== MODEL_SHA1) throw new Error("Whisper model checksum verification failed.");
 
   modelFile = await dataFolder.createFile(MODEL_FILE, { overwrite: true });
-  await modelFile.write(downloaded, { format: "binary" });
+  await modelFile.write(downloaded, { format: formats.binary });
   return downloaded;
 }
 
@@ -169,8 +169,9 @@ export async function transcribeAudioFile(
   onProgress: (message: string) => void
 ): Promise<Transcript> {
   onProgress("Reading the selected WAV file…");
+  const { formats } = require("uxp").storage;
   const input: AudioInput = {
-    data: new Uint8Array(asArrayBuffer(await file.read({ format: "binary" }))),
+    data: new Uint8Array(asArrayBuffer(await file.read({ format: formats.binary }))),
     mimeType: "audio/wav",
     fileName: file.name
   };
