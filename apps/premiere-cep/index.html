@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="X-UA-Compatible" content="IE=edge">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>S2S Persian</title>
+  <style>
+    :root { color-scheme: dark; font-family: Arial, Tahoma, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; padding: 16px; background: #202020; color: #f2f2f2; }
+    header { display:flex; justify-content:space-between; align-items:center; gap:12px; }
+    h1 { margin:0; font-size:19px; } .eyebrow { color:#e6a23c; font-size:10px; letter-spacing:.13em; text-transform:uppercase; }
+    p { color:#bdbdbd; font-size:12px; line-height:1.5; }
+    .card { margin-top:14px; padding:13px; border:1px solid #414141; border-radius:8px; background:#292929; }
+    .row { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+    button, select, input, textarea { font:inherit; }
+    button { min-height:34px; border:0; border-radius:5px; padding:7px 11px; background:#e6a23c; color:#171717; font-weight:700; cursor:pointer; }
+    button.secondary { background:#454545; color:#f1f1f1; }
+    button.danger { background:#553333; color:#fff; }
+    button:disabled { opacity:.45; cursor:not-allowed; }
+    input, textarea, select { width:100%; border:1px solid #4a4a4a; border-radius:5px; padding:8px; background:#1d1d1d; color:#f2f2f2; }
+    label { display:block; margin:8px 0 5px; color:#bcbcbc; font-size:11px; }
+    .cue { display:grid; grid-template-columns:72px 72px 1fr 28px; gap:6px; align-items:start; margin-top:9px; }
+    .cue input { min-width:0; } .cue textarea { min-height:38px; resize:vertical; }
+    .cue .remove { padding:7px 0; background:#553333; }
+    #status { margin-top:12px; min-height:32px; overflow-wrap:anywhere; font-size:11px; color:#c9c9c9; }
+    .muted { color:#9c9c9c; } .small { font-size:10px; }
+    [dir="rtl"] { text-align:right; }
+    [dir="rtl"] .cue { direction:ltr; }
+    @media (max-width:360px) { .cue { grid-template-columns:1fr 1fr; } .cue textarea { grid-column:1 / 3; } }
+  </style>
+</head>
+<body>
+  <header>
+    <div><div class="eyebrow">Local-first speech toolkit</div><h1>S2S Persian</h1></div>
+    <button class="secondary" id="language-toggle" type="button">فارسی</button>
+  </header>
+  <p id="intro">Persian and English subtitle workflow for Premiere Pro 2024 and later.</p>
+
+  <section class="card">
+    <strong id="audio-heading">1. Source audio</strong>
+    <p id="audio-help">Choose an audio file. The CEP adapter currently records the selection; local speech recognition is not connected yet.</p>
+    <div class="row"><button id="choose-audio" type="button">Choose audio</button></div>
+    <p id="selected-file" class="muted">No audio selected.</p>
+  </section>
+
+  <section class="card">
+    <div class="row" style="justify-content:space-between">
+      <strong id="transcript-heading">2. Subtitle cues</strong>
+      <button id="add-cue" class="secondary" type="button">+ Add cue</button>
+    </div>
+    <p id="cue-help">Edit caption text and time ranges. Times are seconds. This editor can export SRT while ASR integration is under development.</p>
+    <div id="cues"></div>
+  </section>
+
+  <section class="card">
+    <strong id="export-heading">3. Export</strong>
+    <p id="export-help">Export the current cues as a UTF-8 SubRip (.srt) file.</p>
+    <button id="export-srt" type="button">Export SRT</button>
+  </section>
+  <div id="status" role="status">Panel ready.</div>
+  <script src="./dist/main.js"></script>
+</body>
+</html>
