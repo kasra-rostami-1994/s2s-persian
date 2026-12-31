@@ -77,26 +77,23 @@ export async function exportActiveSequenceAudio(
 export async function importSrtToProject(
   srt: string,
   onProgress: (message: string) => void
-): Promise<void> {
+): Promise<boolean> {
   const premiere = require("premierepro");
   const project = await premiere.Project.getActiveProject();
   if (!project) throw new Error("Open a Premiere project before importing subtitles.");
 
   const { localFileSystem, formats } = require("uxp").storage;
-  const temporaryFolder = await localFileSystem.getTemporaryFolder();
-  const file = await temporaryFolder.createFile("s2s-persian-subtitles.srt", { overwrite: true });
-  if (!file.nativePath) throw new Error("Premiere could not resolve the temporary SRT path.");
+  const destination = await localFileSystem.getFileForSaving("s2s-persian-subtitles.srt");
+  if (!destination) return false;
+  if (!destination.nativePath) throw new Error("Premiere could not resolve the saved SRT path.");
 
-  try {
-    await file.write(srt, { format: formats.utf8 });
-    const insertionBin = await project.getInsertionBin();
-    onProgress("Importing the UTF-8 SRT into the active Premiere project…");
-    const imported = await project.importFiles([file.nativePath], false, insertionBin, false);
-    if (!imported) throw new Error("Premiere could not import the SRT file.");
-    await project.save();
-  } finally {
-    try { await file.delete(); } catch { /* The project has its own imported copy. */ }
-  }
+  await destination.write(srt, { format: formats.utf8 });
+  const insertionBin = await project.getInsertionBin();
+  onProgress("Importing the saved UTF-8 SRT into the active Premiere project…");
+  const imported = await project.importFiles([destination.nativePath], false, insertionBin, false);
+  if (!imported) throw new Error("Premiere could not import the SRT file.");
+  await project.save();
+  return true;
 }
 
 /**
