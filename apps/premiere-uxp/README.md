@@ -15,7 +15,7 @@
 - Select TinyASR, Whisper, or sequentially compare both on the same audio.
 - Per-engine processing-time and segment-count feedback in comparison mode.
 - Persian, English, or automatic language selection.
-- WAV PCM16 / float32 decoding, stereo-to-mono mixdown, and 16 kHz resampling.
+- WAV PCM 8/16/24/32-bit and IEEE float32/64 decoding, stereo-to-mono mixdown, and 16 kHz resampling (8–192 kHz input).
 - Timestamped editable transcript segments and UTF-8 SRT export.\n- Import the generated SRT into the active Premiere project; drag it onto the sequence to create a native caption item.\n- Premiere 27.0+: insert one editable MOGRT graphic clip per transcript segment, on a new upper video track, using a user-selected text-editable template.
 - In-panel GitHub update check, SHA-256 verification, and CCX installer handoff.
 
