@@ -42,7 +42,7 @@
       </section>
       <section class="card">
         <strong>1. Audio source · فایل صوتی</strong>
-        <p>WAV · PCM 16-bit or float32 · mono/stereo · up to 10 minutes in this build.</p>
+        <p>WAV · PCM 8/16/24/32-bit or float32/64 · mono/stereo · 8–192 kHz · up to 10 minutes / 256 MiB.</p>
         <button id="choose-audio" type="button">Choose WAV audio · انتخاب فایل</button>
         <p id="selected-file">No file selected.</p>
         <label for="language">Transcription language · زبان</label>
@@ -56,8 +56,8 @@
         <strong>2. Recognition engine · موتور تشخیص</strong>
         <p>Whisper Base is the default engine. TinyASR is available as a lightweight alternative. Compare both runs the same audio through each engine sequentially.</p>
         <select id="engine">
-          <option value="tinyasr">TinyASR · about 36 MB (Persian) / 32 MB (English)</option>
-          <option value="whisper">Whisper · about 142 MiB</option>
+          <option value="whisper" selected>Whisper Base · about 142 MiB · default</option>
+          <option value="tinyasr">TinyASR · about 36 MiB (Persian) / 32 MiB (English)</option>
           <option value="compare">Compare both · مقایسه هر دو</option>
         </select>
         <p>Each model is downloaded only when first needed, verified, and cached locally. Auto language detection for TinyASR uses its small Tinylid model.</p>
@@ -75,6 +75,11 @@
         </div>
         <div id="comparison-tabs" class="comparison-tabs" hidden></div>
         <div id="transcript-editor"></div>
+        <div class="actions">
+          <button class="secondary" id="import-srt" type="button" disabled>Import SRT into Premiere</button>
+          <button class="secondary" id="insert-graphics" type="button" disabled>Create editable text clips · MOGRT</button>
+        </div>
+        <p class="muted">SRT import works with Premiere 2026: import to the Project panel, then drag the item onto the sequence. Automatic per-segment editable MOGRT text insertion requires Premiere 27.0+ and a text-editable MOGRT template.</p>
       </section>
       <section class="card">
         <div class="row">
