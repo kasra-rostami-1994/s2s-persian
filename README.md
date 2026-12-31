@@ -2,28 +2,41 @@
 
 **Persian-first local speech recognition and subtitle editing for Adobe Premiere Pro 2026.**
 
-S2S Persian is a public development project for Persian and English speech-to-text inside Premiere Pro. Its first active host target is Premiere Pro 2026 (26.0+) using Adobe UXP. Audio recognition runs locally after the model has been downloaded.
+S2S Persian is a local-first speech-to-text toolkit for Persian and English inside Premiere Pro 2026 (26.0+) using Adobe UXP. Audio is processed on the user's computer; no cloud ASR service is enabled.
 
-> **Development status — 0.2.0:** the Premiere 2026 UXP panel now includes a Whisper.cpp WebAssembly integration, WAV decoding/resampling, timestamped subtitle editing, SRT export, and a verified-update flow. The source and CI build are in place, but the engine has not yet been validated inside the user's Premiere installation. This is an integration build, not a stable production release.
+> **Development status — 0.3.0:** the panel now offers TinyASR and whisper.cpp as selectable local engines, sequential comparison on the same audio, editable timestamped results, and SRT export. The source and CI packaging workflow are in place. The engines and Premiere timeline integration still require validation in the actual Premiere Pro 2026 runtime; this is a development build, not a stable production release.
+
+## Recognition engines
+
+- **TinyASR (default):** separate compact Persian and English model packs. First download is about 36 MiB for Persian or 32 MiB for English. The shared Silero VAD asset and optional language detector are downloaded when needed. TinyASR's Persian model also documents native English code-switching support.
+- **Whisper:** multilingual Whisper.cpp Base model, about 142 MiB, downloaded on first use.
+- **Compare both:** runs TinyASR and Whisper sequentially on the same input to reduce peak memory use. Each result remains separate; switch between them, edit the selected transcript, and export that result as SRT.
+- Model/runtime assets are pinned to upstream revisions and checked against Git blob SHA-1 identifiers before use. Model files are cached in UXP persistent storage and are not included in the source repository or CCX installer.
+
+The model sizes are download sizes, not total runtime memory requirements. Actual Persian/English accuracy and speed must be measured on representative recordings; upstream benchmark claims are not presented as S2S results.
 
 ## Implemented
 
-- Persian and English transcription, with automatic language detection.
-- Local Whisper.cpp inference in WebAssembly; no audio upload.
-- First-run download of the multilingual Whisper base model (about 142 MB), SHA-256 verified and cached in the plugin's persistent data folder.
+- Premiere Pro 2026 UXP panel.
 - WAV input: PCM 16-bit or IEEE float32, mono or stereo, up to 10 minutes per file.
-- Automatic conversion to 16 kHz mono PCM.
+- Automatic conversion to 16 kHz mono audio.
+- TinyASR and Whisper local inference providers.
+- Auto language detection for TinyASR through its lightweight Tinylid model; Whisper has its own language detection.
+- Engine selection and sequential comparison mode.
 - Timestamped segments, editable text, and UTF-8 SRT export.
+- Full active-sequence audio export through Premiere's EncoderManager using a user-selected audio-only WAV preset.
 - In-panel update check against stable GitHub Releases. The downloaded CCX package is SHA-256 verified before it is opened in Adobe Creative Cloud Desktop.
 
-## Current limitations
+## Current limitations and validation status
 
-- File mode accepts a selected WAV file. Timeline mode can render the full active Premiere sequence to a temporary WAV using a user-selected audio-only WAV export preset (.epr). Selected-clip-only rendering is not implemented yet.
+- The UXP runtime, both WASM engines, model downloads, file mode, and sequence export have not yet been validated end-to-end inside the user's Premiere Pro 2026 installation. CI compilation is not a substitute for host-runtime testing.
+- File mode accepts WAV only. Sequence mode renders the full active sequence to a temporary WAV; selected-clip-only rendering is not implemented.
 - Captions can be edited and exported as SRT, but direct insertion into a native Premiere caption track is not implemented.
-- MP3, AAC, M4A, video decoding, long-file chunking, diarization, word-level timestamps, and live microphone transcription are not included.
-- Whisper base is a practical starting point, not a claim of best-in-class Persian accuracy. Benchmarking is still required.
+- MP3, AAC, M4A, video decoding, diarization, and live microphone transcription are not included.
+- The current 10-minute audio limit is an initial guardrail. Long-file chunking and cancellation are future work.
+- TinyASR requires one recognition language per run. Auto mode uses Tinylid to choose Persian or English; uncertain detection asks the user to select a language manually.
 - The update action downloads and verifies a CCX installer, then opens Adobe's installer. Creative Cloud Desktop still requires the user to confirm installation; UXP does not provide a supported silent self-replacement API.
-- The updater becomes usable after the first stable GitHub Release containing S2S-Persian.ccx is published. No release has been published by this development work.
+- No stable end-user release has been published by this development work.
 
 ## Target platform
 
@@ -33,53 +46,35 @@ S2S Persian is a public development project for Persian and English speech-to-te
 | Premiere Pro 2025 and earlier | Not in active scope; legacy CEP source is retained but not built |
 | After Effects | Not implemented |
 
-The UXP manifest deliberately sets minVersion to 26.0.0. Older Premiere support can be reconsidered later.
-
-## Download
+## Download and install
 
 There is not yet a stable end-user installer.
 
-**Source ZIP:** open the [GitHub repository](https://github.com/kasra-rostami-1994/s2s-persian), select the foundation branch, then choose Code → Download ZIP. Or clone the repository:
+**Source:** open the [GitHub repository](https://github.com/kasra-rostami-1994/s2s-persian), select the `foundation` branch, then choose Code → Download ZIP. Or clone:
 
     git clone --branch foundation https://github.com/kasra-rostami-1994/s2s-persian.git
     cd s2s-persian
 
-**Prebuilt development bundle:** open [GitHub Actions](https://github.com/kasra-rostami-1994/s2s-persian/actions), select the latest successful CI run on foundation, and download the s2s-persian-premiere-2026 artifact. It contains the UXP panel and compiled Whisper WebAssembly runtime. CI artifacts are temporary development outputs, not stable installers.
+**Prebuilt development bundle:** open [GitHub Actions](https://github.com/kasra-rostami-1994/s2s-persian/actions), select the latest successful CI run on `foundation`, and download the `s2s-persian-premiere-2026` artifact. CI artifacts are temporary development outputs, not stable installers.
 
-## Install the development build
-
-1. Install Adobe Premiere Pro 2026 and UXP Developer Tool 2.2 or later.
-2. Extract the CI artifact, or build the project as described in the installation guide.
-3. In UXP Developer Tool, choose Add Plugin and select apps/premiere-uxp/manifest.json.
-4. Load the plugin and launch it in Premiere Pro.
-5. In Premiere, open Window → UXP Plugins → S2S Persian.
-
-For a packaged stable build, download S2S-Persian.ccx from GitHub Releases and open it with Creative Cloud Desktop.
-
-## Build from source
-
-Requirements: Node.js 22, pnpm 10.0.0, CMake 3.20+, Emscripten SDK 3.1.64, and Git.
-
-Install workspace dependencies with pnpm install. Then clone the pinned whisper.cpp source, remove the upstream pthread flags as done in CI, and build the Emscripten target in apps/premiere-uxp/engine. The complete reproducible commands are in docs/INSTALLATION.md.
-
-After the engine build, run pnpm build, pnpm test, and pnpm typecheck.
+For local development, install Node.js 22, pnpm 10, CMake 3.20+, Emscripten SDK 3.1.64, and Git. Follow [docs/INSTALLATION.md](docs/INSTALLATION.md) for the Whisper build and plugin loading steps. CI fetches the pinned TinyASR WebAssembly runtime automatically.
 
 ## Use the plugin
 
-1. Select a WAV file.
+1. Choose a WAV file or select **Transcribe active sequence** in Premiere.
 2. Choose Auto detect, Persian, or English.
-3. For a file, select Transcribe. For the active sequence, select Transcribe active sequence and choose an audio-only WAV export preset (.epr) when prompted. The first run downloads and verifies the model; later runs use the local cached copy.
-4. Review and edit each timestamped subtitle segment.
-5. Choose Export SRT to save a UTF-8 subtitle file.
-6. To check for a new plugin version, choose Check for updates. If a release is available, the verified CCX installer opens in Creative Cloud Desktop; confirm installation there and restart Premiere.
+3. Select TinyASR, Whisper, or Compare both.
+4. The first run downloads only the required engine/model assets; later runs use cached copies.
+5. In comparison mode, switch between the two result tabs. Edit the selected transcript.
+6. Export the selected result as a UTF-8 SRT file.
 
 ## Privacy and security
 
 - Audio is processed locally and is not sent to an ASR service.
-- Network access is used for the first model download and for checking/downloading plugin updates only.
-- Model and installer downloads are integrity-checked before use.
+- Network access is used only for first-use engine/model downloads and plugin update checks.
+- Runtime and model assets are pinned and integrity-checked before use.
 - Do not commit credentials, private recordings, customer transcripts, or model weights.
-- The repository does not yet include a project license. Public visibility alone does not grant redistribution rights.
+- Third-party licenses and notices are included in [apps/premiere-uxp/THIRD_PARTY_NOTICES.md](apps/premiere-uxp/THIRD_PARTY_NOTICES.md).
 
 ## Documentation
 
