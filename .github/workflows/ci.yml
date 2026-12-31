@@ -20,6 +20,14 @@ jobs:
           repository: ggml-org/whisper.cpp
           ref: c331e9ca30b539cb5104150cabd654b6d6cd011c
           path: third_party/whisper.cpp
+      - name: Fetch pinned TinyASR WebAssembly runtime
+        shell: bash
+        run: |
+          mkdir -p apps/premiere-uxp/dist
+          curl --fail --location --retry 3 \
+            https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/web/tinyasr.wasm \
+            -o apps/premiere-uxp/dist/tinyasr.wasm
+          test "$(git hash-object apps/premiere-uxp/dist/tinyasr.wasm)" = "6c9551ff018670cd817e98622a7c37583d1b3834"
       - uses: mymindstorm/setup-emsdk@v14
         with:
           version: 3.1.64
