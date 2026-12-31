@@ -11,6 +11,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ggml-org/whisper.cpp
+          ref: c331e9ca30b539cb5104150cabd654b6d6cd011c
+          path: third_party/whisper.cpp
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
       - uses: pnpm/action-setup@v4
         with:
           version: 10.0.0
@@ -18,14 +26,26 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --no-frozen-lockfile
+      - name: Build single-threaded Whisper WebAssembly runtime
+        shell: bash
+        run: |
+          sed -i '/set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS}   -pthread")/d' third_party/whisper.cpp/CMakeLists.txt
+          sed -i '/set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread")/d' third_party/whisper.cpp/CMakeLists.txt
+          emcmake cmake -S apps/premiere-uxp/engine -B apps/premiere-uxp/engine/build \
+            -DWHISPER_CPP_SOURCE_DIR="$GITHUB_WORKSPACE/third_party/whisper.cpp" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS="-O3 -msimd128" \
+            -DCMAKE_CXX_FLAGS="-O3 -msimd128"
+          cmake --build apps/premiere-uxp/engine/build --target s2s-whisper-uxp --parallel 2
+          mkdir -p apps/premiere-uxp/dist
+          cp apps/premiere-uxp/engine/build/bin/s2s-whisper-uxp.js apps/premiere-uxp/dist/whisper.js
       - run: pnpm build
       - run: pnpm test
       - run: pnpm typecheck
       - uses: actions/upload-artifact@v4
         with:
-          name: s2s-persian-adobe-panels
+          name: s2s-persian-premiere-2026
           path: |
-            apps/premiere-cep/dist/
             apps/premiere-uxp/manifest.json
             apps/premiere-uxp/index.html
             apps/premiere-uxp/dist/
