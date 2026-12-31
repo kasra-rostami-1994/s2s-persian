@@ -31,7 +31,7 @@ Both engines implement the same application-level input/output contract: WAV inp
 - Shared Silero VAD and Tinylid language-identification assets are fetched on demand.
 - Model/runtime assets are downloaded from the pinned upstream Git revision, checked using Git blob SHA-1, decompressed locally, and cached in UXP persistent storage.
 - TinyASR recognizes one language per run. Auto mode uses Tinylid to choose Persian or English; if confidence is too low, the user is asked to choose manually.
-- The file API emits word timestamps. The adapter groups them into editable subtitle segments before passing them to the shared editor.
+- The file API emits word timestamps. The adapter uses beam width 4 for the full-context pass and groups the returned words into editable subtitle segments before passing them to the shared editor.
 
 ### Whisper
 
