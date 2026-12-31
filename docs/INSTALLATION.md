@@ -72,7 +72,7 @@ For a packaged stable build, download `S2S-Persian.ccx` from GitHub Releases and
 6. In Compare both mode, the two engines run sequentially. Use the result tabs to select which transcript to edit and export.
 7. Export SRT to save a UTF-8 subtitle file.
 
-Supported audio: RIFF/WAVE, PCM 16-bit or IEEE float32, mono or stereo, up to 10 minutes per input.
+Supported audio: RIFF/WAVE, PCM 8/16/24/32-bit or IEEE float32/64, mono or stereo, 8–192 kHz, up to 10 minutes and 256 MiB per input.
 
 Sequence mode renders the full active sequence through Premiere's EncoderManager and a user-selected audio-only WAV preset. Selected-clip-only rendering is not implemented. Direct CaptionTrack construction is not exposed by the documented Premiere 26.x UXP API; the supported path is SRT import into the Project panel followed by placing the caption item on the sequence. Automatic editable MOGRT text insertion requires Premiere 27.0+ and a text-editable MOGRT template.
 
