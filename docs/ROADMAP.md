@@ -9,7 +9,9 @@
 - [x] Add a local multilingual Whisper base model loader with checksum validation and persistent caching.
 - [x] Add WAV PCM 8/16/24/32-bit and float32/64 decoding, mono downmix, and 16 kHz resampling.
 - [x] Connect timestamped Whisper segments to the shared transcript types.
-- [x] Add editable transcript segments and UTF-8 SRT export.\n- [x] Add SRT save/import into the active Premiere Project panel for native caption placement.\n- [x] Add Premiere 27.0+ MOGRT insertion with per-segment editable Source Text and duration.
+- [x] Add editable transcript segments and UTF-8 SRT export.
+- [x] Add SRT save/import into the active Premiere Project panel for native caption placement.
+- [x] Add Premiere 27.0+ MOGRT insertion with per-segment editable Source Text and duration.
 - [x] Add full active-sequence audio rendering through Premiere EncoderManager and a user-selected audio-only WAV preset.
 - [x] Add GitHub Release update checking, SHA-256 verification, and CCX installer handoff.
 - [x] Add CI build and tag-triggered CCX release packaging workflows.
