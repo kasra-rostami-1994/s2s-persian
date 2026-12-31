@@ -178,7 +178,7 @@ export async function transcribeAudioInput(
   };
   if (result.error) throw new Error("Whisper inference failed: " + result.error);
 
-  const detectedLanguage: Transcript["language"] = result.language === "fa" || result.language === "en" ? result.language : "unknown";
+  const detectedLanguage: "fa" | "en" | "unknown" = result.language === "fa" || result.language === "en" ? result.language : "unknown";
   const segments: TranscriptSegment[] = (result.segments ?? [])
     .map((segment, index) => ({
       id: "segment-" + (index + 1),
