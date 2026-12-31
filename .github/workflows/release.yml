@@ -1,0 +1,67 @@
+name: Package Premiere 2026 Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: ggml-org/whisper.cpp
+          ref: c331e9ca30b539cb5104150cabd654b6d6cd011c
+          path: third_party/whisper.cpp
+      - uses: mymindstorm/setup-emsdk@v14
+        with:
+          version: 3.1.64
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - name: Build Whisper WebAssembly runtime
+        shell: bash
+        run: |
+          sed -i '/set(CMAKE_C_FLAGS   "${CMAKE_C_FLAGS}   -pthread")/d' third_party/whisper.cpp/CMakeLists.txt
+          sed -i '/set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -pthread")/d' third_party/whisper.cpp/CMakeLists.txt
+          emcmake cmake -S apps/premiere-uxp/engine -B apps/premiere-uxp/engine/build \
+            -DWHISPER_CPP_SOURCE_DIR="$GITHUB_WORKSPACE/third_party/whisper.cpp" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_FLAGS="-O3 -msimd128" \
+            -DCMAKE_CXX_FLAGS="-O3 -msimd128"
+          cmake --build apps/premiere-uxp/engine/build --target s2s-whisper-uxp --parallel 2
+          mkdir -p apps/premiere-uxp/dist
+          cp apps/premiere-uxp/engine/build/bin/s2s-whisper-uxp.js apps/premiere-uxp/dist/whisper.js
+      - run: pnpm build
+      - run: pnpm typecheck
+      - name: Set manifest version from release tag
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          node -e "const fs=require('fs'); const p='apps/premiere-uxp/manifest.json'; const m=JSON.parse(fs.readFileSync(p,'utf8')); m.version=process.env.VERSION; fs.writeFileSync(p, JSON.stringify(m,null,2)+'\\n')" 
+        env:
+          VERSION: ${{ github.ref_name }}
+      - name: Package CCX
+        run: |
+          npm install --global @adobe/uxp-devtools-cli
+          mkdir -p release
+          uxp plugin package --manifest apps/premiere-uxp/manifest.json --outputPath release
+          PACKAGE="$(find release -maxdepth 1 -type f -name '*.ccx' | head -n 1)"
+          test -n "$PACKAGE"
+          mv "$PACKAGE" release/S2S-Persian.ccx
+          sha256sum release/S2S-Persian.ccx > release/S2S-Persian.ccx.sha256
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            release/S2S-Persian.ccx
+            release/S2S-Persian.ccx.sha256
