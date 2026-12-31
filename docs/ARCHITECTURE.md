@@ -29,8 +29,8 @@ The first supported product build targets Adobe Premiere Pro 2026 (26.0+) throug
 
 ## Data flow
 
-1. User selects a WAV file through the UXP file picker.
-2. UXP reads the user-approved file as binary data.
+1. User either selects a WAV file through the UXP file picker or chooses to transcribe the active Premiere sequence.
+2. For sequence mode, EncoderManager renders the full active sequence to a temporary WAV using the user-selected audio-only .epr preset. UXP reads the resulting file as binary data.
 3. The WAV decoder validates the container, sample format, channels, and duration.
 4. Audio is downmixed and resampled to 16 kHz mono.
 5. The local Whisper.cpp WASM runtime loads the verified multilingual model from plugin storage.
@@ -51,7 +51,7 @@ The first supported product build targets Adobe Premiere Pro 2026 (26.0+) throug
 ## Boundaries and known gaps
 
 - Shared core and subtitle packages must not import Adobe UXP or Premiere DOM types.
-- Direct sequence audio extraction and native caption-track insertion are separate Premiere host integration milestones.
+- Full active-sequence audio rendering is implemented through Premiere's EncoderManager and a user-selected audio-only .epr preset. Selected-clip-only rendering and native caption-track insertion remain future milestones.
 - The first audio decoder is intentionally narrow; do not advertise support for MP3, AAC, M4A, or video until a local decoder path has been tested in UXP.
 - Single-threaded WASM avoids requiring cross-origin isolation and SharedArrayBuffer. It can be slower than a multithreaded browser build.
 - Model size and memory requirements are substantial. The base model is a first quality/performance tradeoff, not a final Persian accuracy claim.
