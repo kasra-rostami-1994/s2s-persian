@@ -21,3 +21,11 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - run: pnpm typecheck
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s2s-persian-premiere-uxp-${{ github.sha }}
+          path: |
+            apps/premiere-uxp/manifest.json
+            apps/premiere-uxp/index.html
+            apps/premiere-uxp/dist/
+          if-no-files-found: error
