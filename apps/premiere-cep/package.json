@@ -1,0 +1,16 @@
+{
+  "name": "@s2s-persian/premiere-cep",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild src/main.ts --bundle --platform=browser --target=chrome74 --outfile=dist/main.js && node scripts/copy-runtime.mjs",
+    "typecheck": "tsc --noEmit -p tsconfig.json"
+  },
+  "dependencies": {
+    "@s2s-persian/subtitles": "workspace:*"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
+}
