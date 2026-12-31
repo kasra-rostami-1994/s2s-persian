@@ -23,6 +23,7 @@ packages/
 - Adobe adapters may read host project state and create host-native captions/layers, but must not contain ASR implementation details.
 - Local ASR is the default provider. Cloud providers are unavailable until the user explicitly opts in for a specific operation.
 - Provider interfaces must not expose vendor-specific types to the shared core.
+- TinyASR from the separate Voice-to-Data Lab is the first local/WASM candidate to benchmark, not a hard dependency. Verify upstream licensing before bundling or redistributing any model/runtime artifacts.
 - No credentials, private media, model weights, or transcripts are committed.
 
 ## First milestone data flow
