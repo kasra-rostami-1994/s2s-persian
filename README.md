@@ -23,7 +23,9 @@ The model sizes are download sizes, not total runtime memory requirements. Actua
 - TinyASR and Whisper local inference providers.
 - Auto language detection for TinyASR through its lightweight Tinylid model; Whisper has its own language detection.
 - Engine selection and sequential comparison mode.
-- Timestamped segments, editable text, and UTF-8 SRT export.\n- Save and import the edited SRT into the active Premiere Project panel; drag it onto the sequence to create a native caption item.\n- Premiere 27.0+: insert one editable MOGRT graphic clip per segment using a user-selected text-editable template, on a new upper video track.
+- Timestamped segments, editable text, and UTF-8 SRT export.
+- Save and import the edited SRT into the active Premiere Project panel; drag it onto the sequence to create a native caption item.
+- Premiere 27.0+: insert one editable MOGRT graphic clip per segment using a user-selected text-editable template, on a new upper video track.
 - Full active-sequence audio export through Premiere's EncoderManager using a user-selected audio-only WAV preset.
 - In-panel update check against stable GitHub Releases. The downloaded CCX package is SHA-256 verified before it is opened in Adobe Creative Cloud Desktop.
 
@@ -31,7 +33,8 @@ The model sizes are download sizes, not total runtime memory requirements. Actua
 
 - The UXP runtime, both WASM engines, model downloads, file mode, and sequence export have not yet been validated end-to-end inside the user's Premiere Pro 2026 installation. CI compilation is not a substitute for host-runtime testing.
 - File mode accepts WAV only. Sequence mode renders the full active sequence to a temporary WAV; selected-clip-only rendering is not implemented.
-- Premiere 2026 (26.x): SRT is saved and imported into the Project panel, then must be dragged onto the sequence. The documented UXP API does not expose direct CaptionTrack item creation.\n- Automatic per-segment editable MOGRT text insertion requires Premiere 27.0+ and a text-editable MOGRT template; this is not available in Premiere 2026 (26.x).
+- Premiere 2026 (26.x): SRT is saved and imported into the Project panel, then must be dragged onto the sequence. The documented UXP API does not expose direct CaptionTrack item creation.
+- Automatic per-segment editable MOGRT text insertion requires Premiere 27.0+ and a text-editable MOGRT template; this is not available in Premiere 2026 (26.x).
 - MP3, AAC, M4A, video decoding, diarization, and live microphone transcription are not included.
 - The current 10-minute audio limit is an initial guardrail. Long-file chunking and cancellation are future work.
 - TinyASR requires one recognition language per run. Auto mode uses Tinylid to choose Persian or English; uncertain detection asks the user to select a language manually.
@@ -66,7 +69,8 @@ For local development, install Node.js 22, pnpm 10, CMake 3.20+, Emscripten SDK 
 3. Whisper Base is selected by default; you can choose TinyASR or Compare both.
 4. The first run downloads only the required engine/model assets; later runs use cached copies.
 5. In comparison mode, switch between the two result tabs. Edit the selected transcript.
-6. Export the selected result as a UTF-8 SRT file, or save/import it into the active Premiere project.\n7. On Premiere 27.0+, optionally create editable MOGRT text clips from a text-editable template.
+6. Export the selected result as a UTF-8 SRT file, or save/import it into the active Premiere project.
+7. On Premiere 27.0+, optionally create editable MOGRT text clips from a text-editable template.
 
 ## Privacy and security
 
