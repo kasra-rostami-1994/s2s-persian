@@ -4,10 +4,27 @@ Last reviewed: 2026-12-31
 
 ## Premiere Pro
 
-- Adobe's current UXP getting-started guide lists Premiere Pro 25.6 or later and UXP Developer Tool 2.2 or later.
-- The initial plugin manifest uses Manifest v5 and targets `premierepro` with a minimum host version of 25.6.0.
-- UXP file access is permission-based. The prototype requests access through a user file picker and deliberately does not request unrestricted filesystem access.
-- The Premiere DOM and UXP core APIs are separate surfaces. Host-specific project and sequence operations belong in the Premiere adapter.
+The product compatibility target is Premiere Pro 2024 and later. This requires two host adapters because UXP is not available in Premiere 2024 / 24.x.
+
+| Premiere Pro version | Adapter | Status / strategy |
+| --- | --- | --- |
+| 2024 / 24.x through 25.5.x | CEP + ExtendScript bridge | Legacy compatibility adapter |
+| 25.6 and later (including 2026) | UXP, Manifest v5 | Primary adapter for new development |
+
+- Adobe's UXP getting-started guide lists Premiere Pro 25.6 or later and UXP Developer Tool 2.2 or later.
+- The existing UXP manifest remains scoped to `minVersion: 25.6.0`; do not lower this value to pretend UXP works in Premiere 2024.
+- Build the CEP panel as a separate adapter/package. It must call the same shared core and must not fork ASR, transcript, or subtitle logic.
+- CEP is a compatibility bridge, not the long-term platform. Adobe's transition roadmap says Premiere will stop accepting new CEP submissions to Adobe Marketplace in December 2027, disable CEP by default in December 2028, and remove CEP from app versions released after December 2029. Independent distribution and per-version testing still need to be considered.
+- UXP file access is permission-based. The UXP prototype requests access through a user file picker and deliberately does not request unrestricted filesystem access.
+- The Premiere DOM and UXP core APIs are separate surfaces. Host-specific project and sequence operations belong in the corresponding Premiere adapter.
+
+### Compatibility policy
+
+- Treat Premiere 2024 (24.x) as the minimum product target, but verify each supported minor release on Windows and macOS before marking it fully supported.
+- Keep the UXP and CEP adapters independently buildable and testable.
+- Feature-detect host capabilities; never infer API availability from the UI version string alone.
+- If a feature cannot be implemented consistently in both adapters, document it as a version-specific capability rather than silently degrading or breaking the shared workflow.
+- Do not promise compatibility with every point release until it has passed the compatibility test matrix.
 
 ## After Effects
 
