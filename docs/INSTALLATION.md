@@ -64,16 +64,16 @@ For a packaged stable build, download S2S-Persian.ccx from GitHub Releases and o
 
 ## 4. First use
 
-1. Select a WAV file.
-2. Choose automatic language detection, Persian, or English.
-3. Press Transcribe.
-4. On first use, the plugin downloads the multilingual Whisper base model (about 142 MB), checks its SHA-256, and caches it in UXP's persistent data folder.
+1. Select a WAV file and press Transcribe, or choose Transcribe active sequence to render the active Premiere sequence.
+2. For sequence mode, select an audio-only WAV export preset (.epr) when prompted. Create this preset in Premiere's Export settings with WAV output and PCM 16-bit or float32 audio.
+3. Choose automatic language detection, Persian, or English.
+4. On first use, the plugin downloads the multilingual Whisper base model (about 142 MiB), checks its SHA-256, and caches it in UXP's persistent data folder.
 5. Review and edit the timestamped subtitle segments.
 6. Choose Export SRT to save a UTF-8 subtitle file.
 
 Supported audio in this first build: RIFF/WAVE, PCM 16-bit or IEEE float32, mono or stereo, up to 10 minutes per file.
 
-The first build does not extract audio directly from the active Premiere timeline or insert captions into a native caption track.
+Sequence mode renders the full active sequence through Premiere's EncoderManager and a user-selected audio-only WAV preset. Selected-clip-only rendering and direct insertion into a native caption track are not implemented yet.
 
 ## 5. In-panel updates
 
