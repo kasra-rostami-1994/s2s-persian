@@ -1,27 +1,43 @@
-# Premiere Pro UXP Prototype
+# S2S Persian — Premiere Pro 2026 UXP
 
 ## Requirements
 
-- Adobe Premiere Pro 25.6 or later
-- UXP Developer Tool 2.2 or later
-- Node.js 22
-- pnpm 10.0.0
+- Adobe Premiere Pro 2026 (26.0+)
+- UXP Developer Tool 2.2+
+- Node.js 22 and pnpm 10.0.0
+- CMake 3.20+ and Emscripten 3.1.64 to build the local Whisper runtime
 
-## Build
+## Features in the current integration build
 
-From the repository root:
+- Local multilingual Whisper.cpp WebAssembly inference.
+- Persian, English, or automatic language selection.
+- WAV PCM16 / float32 decoding, stereo-to-mono mixdown, and 16 kHz resampling.
+- Timestamped editable transcript segments.
+- UTF-8 SRT export.
+- In-panel GitHub update check, SHA-256 verification, and CCX installer handoff.
 
-```bash
-pnpm install
-pnpm --filter @s2s-persian/premiere-uxp build
-```
+The first model download is about 142 MB. It is verified and cached in the plugin's persistent UXP data folder. Audio is not uploaded.
 
-Then load `apps/premiere-uxp/manifest.json` in UXP Developer Tool and launch the plugin in Premiere Pro.
+## Build the UXP panel
 
-The build writes `apps/premiere-uxp/dist/main.js`. The generated `dist` directory is intentionally ignored by Git.
+From the repository root, install dependencies and build the Emscripten runtime first. Follow the complete commands in the installation guide.
 
-## Current status
+Then run:
 
-This is a panel and file-picker shell, not yet a speech-recognition build. It can request a user-selected audio file and display its name. Audio decoding, local ASR, transcript editing, and SRT saving are the next implementation steps.
+    pnpm --filter @s2s-persian/premiere-uxp build
+    pnpm --filter @s2s-persian/premiere-uxp typecheck
 
-No network permission is declared in the manifest. The current prototype cannot upload audio.
+The plugin loads dist/main.js and dist/whisper.js.
+
+## Install for development
+
+Load apps/premiere-uxp/manifest.json in UXP Developer Tool and launch the plugin in Premiere Pro 2026.
+
+## Known limitations
+
+- WAV input only (PCM 16-bit or float32, mono/stereo), maximum 10 minutes.
+- No direct sequence/timeline audio extraction yet.
+- No native caption-track insertion yet; export SRT and import it into Premiere.
+- Single-threaded WASM prioritizes UXP runtime compatibility over maximum throughput.
+- Runtime and model performance must be verified in the actual Premiere host before stable release.
+- The update flow opens Adobe's CCX installer; Adobe's confirmation and Premiere restart are still required.
