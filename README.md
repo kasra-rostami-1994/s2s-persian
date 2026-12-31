@@ -88,4 +88,5 @@ After the engine build, run pnpm build, pnpm test, and pnpm typecheck.
 - [Adobe compatibility](docs/ADOBE-COMPATIBILITY.md)
 - [Installation guide](docs/INSTALLATION.md)
 - [ASR evaluation protocol](docs/ASR-EVALUATION.md)
+- [Third-party notices](apps/premiere-uxp/THIRD_PARTY_NOTICES.md)
 - [Security policy](SECURITY.md)
