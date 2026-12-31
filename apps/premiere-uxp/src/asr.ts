@@ -95,7 +95,6 @@ function decodeWav(buffer: ArrayBuffer): Float32Array {
   }
 
   if (sampleRate === 16000) return mono;
-
   const outputLength = Math.floor(frameCount * 16000 / sampleRate);
   const resampled = new Float32Array(outputLength);
   const ratio = sampleRate / 16000;
@@ -136,15 +135,14 @@ async function loadModelBytes(onProgress: (message: string) => void): Promise<Ar
 
 async function loadWhisper(onProgress: (message: string) => void): Promise<WhisperModule> {
   if (whisperModulePromise) return whisperModulePromise;
-
   whisperModulePromise = (async () => {
-    onProgress("Loading the local Whisper runtime…");
+    onProgress("Loading the local Whisper WebAssembly runtime…");
     if (!(globalThis as any).createS2SWhisper) {
       await new Promise<void>((resolve, reject) => {
         const script = document.createElement("script");
         script.src = "./dist/whisper.js";
         script.onload = () => resolve();
-        script.onerror = () => reject(new Error("Whisper WebAssembly runtime is missing. Rebuild the UXP engine bundle."));
+        script.onerror = () => reject(new Error("Whisper WebAssembly runtime is missing. Rebuild the Premiere 2026 package."));
         document.head.appendChild(script);
       });
     }
@@ -152,9 +150,8 @@ async function loadWhisper(onProgress: (message: string) => void): Promise<Whisp
     const factory = (globalThis as any).createS2SWhisper;
     if (typeof factory !== "function") throw new Error("Whisper runtime factory was not found.");
     const runtime = await factory({ print: () => undefined, printErr: () => undefined }) as WhisperModule;
-
     const model = await loadModelBytes(onProgress);
-    onProgress("Preparing the local Whisper model…");
+    onProgress("Preparing the local Whisper model in memory…");
     runtime.FS.writeFile(`/${MODEL_FILE}`, new Uint8Array(model));
     if (!runtime.init(`/${MODEL_FILE}`)) throw new Error("Whisper could not initialize the downloaded model.");
     return runtime;
@@ -162,7 +159,6 @@ async function loadWhisper(onProgress: (message: string) => void): Promise<Whisp
     whisperModulePromise = undefined;
     throw error;
   });
-
   return whisperModulePromise;
 }
 
@@ -177,9 +173,8 @@ export async function transcribeAudioFile(
     mimeType: "audio/wav",
     fileName: file.name
   };
-  const audio = decodeWav(input.data.buffer.slice(input.data.byteOffset, input.data.byteOffset + input.data.byteLength));
+  const audio = decodeWav(asArrayBuffer(input.data));
   const runtime = await loadWhisper(onProgress);
-
   onProgress("Transcribing locally. Longer recordings may take several minutes…");
   const result = JSON.parse(runtime.transcribe(audio, language)) as {
     error?: string;
