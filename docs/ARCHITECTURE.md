@@ -20,7 +20,7 @@ The first supported product build targets Adobe Premiere Pro 2026 (26.0+) throug
 - Engine: whisper.cpp compiled to single-threaded WebAssembly with SIMD.
 - Model: multilingual Whisper base in GGML format.
 - Model source: ggerganov/whisper.cpp on Hugging Face.
-- First use downloads the model once, verifies its published SHA-1, and caches it in UXP's persistent data folder.
+- First use downloads the model once, verifies its published SHA-256, and caches it in UXP's persistent data folder.
 - The model bytes are copied into the WebAssembly virtual filesystem before context initialization.
 - Audio input in the first slice is WAV PCM 16-bit or IEEE float32, mono/stereo. It is mixed to mono and resampled to 16 kHz.
 - The first implementation caps each file at 10 minutes to bound memory use.
