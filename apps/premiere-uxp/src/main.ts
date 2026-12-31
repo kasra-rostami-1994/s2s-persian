@@ -25,7 +25,9 @@ let activeComparisonEngine: EngineKey = "tinyasr";
 const chooseButton = document.querySelector<HTMLButtonElement>("#choose-audio");
 const transcribeButton = document.querySelector<HTMLButtonElement>("#transcribe");
 const sequenceButton = document.querySelector<HTMLButtonElement>("#transcribe-sequence");
-const exportButton = document.querySelector<HTMLButtonElement>("#export-srt");\nconst importSrtButton = document.querySelector<HTMLButtonElement>("#import-srt");\nconst insertGraphicsButton = document.querySelector<HTMLButtonElement>("#insert-graphics");
+const exportButton = document.querySelector<HTMLButtonElement>("#export-srt");
+const importSrtButton = document.querySelector<HTMLButtonElement>("#import-srt");
+const insertGraphicsButton = document.querySelector<HTMLButtonElement>("#insert-graphics");
 const updateButton = document.querySelector<HTMLButtonElement>("#update-plugin");
 const selectedFileLabel = document.querySelector<HTMLElement>("#selected-file");
 const statusLabel = document.querySelector<HTMLElement>("#status");
@@ -67,7 +69,9 @@ function renderTranscript(): void {
     row.append(time, text);
     editor.appendChild(row);
   });
-  if (exportButton) exportButton.disabled = transcript.segments.length === 0;\n  if (importSrtButton) importSrtButton.disabled = transcript.segments.length === 0;\n  if (insertGraphicsButton) insertGraphicsButton.disabled = transcript.segments.length === 0;
+  if (exportButton) exportButton.disabled = transcript.segments.length === 0;
+  if (importSrtButton) importSrtButton.disabled = transcript.segments.length === 0;
+  if (insertGraphicsButton) insertGraphicsButton.disabled = transcript.segments.length === 0;
 }
 
 function renderComparisonTabs(): void {
@@ -119,6 +123,8 @@ function resetTranscripts(): void {
     comparisonTabs.hidden = true;
   }
   if (exportButton) exportButton.disabled = true;
+  if (importSrtButton) importSrtButton.disabled = true;
+  if (insertGraphicsButton) insertGraphicsButton.disabled = true;
 }
 
 async function chooseAudioFile(): Promise<void> {
@@ -247,6 +253,39 @@ async function exportSrt(): Promise<void> {
   }
 }
 
+
+async function importSrtIntoPremiere(): Promise<void> {
+  if (!transcript) return;
+  if (importSrtButton) importSrtButton.disabled = true;
+  try {
+    await importSrtToProject(toSrt(transcript), setStatus);
+    setStatus("SRT imported into the active Premiere Project panel. Drag it onto the sequence to create a native caption track.");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`Could not import SRT into Premiere: ${message}`);
+  } finally {
+    if (importSrtButton) importSrtButton.disabled = !transcript?.segments.length;
+  }
+}
+
+async function insertGraphicText(): Promise<void> {
+  if (!transcript) return;
+  if (insertGraphicsButton) insertGraphicsButton.disabled = true;
+  try {
+    const { localFileSystem } = require("uxp").storage;
+    const template = await localFileSystem.getFileForOpening({ types: ["mogrt"] });
+    if (!template) return;
+    if (!template.nativePath) throw new Error("Premiere could not resolve the selected MOGRT path.");
+    const count = await insertTranscriptAsMogrt(template.nativePath, transcript, setStatus);
+    setStatus(`Inserted ${count} editable MOGRT text clips on a new video track. The Premiere project has been saved.`);
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus(`Could not create graphic text layers: ${message}`);
+  } finally {
+    if (insertGraphicsButton) insertGraphicsButton.disabled = !transcript?.segments.length;
+  }
+}
+
 async function updatePlugin(): Promise<void> {
   if (updateButton) updateButton.disabled = true;
   try {
@@ -261,8 +300,10 @@ async function updatePlugin(): Promise<void> {
 
 try {
   const savedEngine = localStorage.getItem("s2s-persian.engine");
-  if (engineSelect && ["tinyasr", "whisper", "compare"].includes(savedEngine ?? "")) {
-    engineSelect.value = savedEngine as "tinyasr" | "whisper" | "compare";
+  if (engineSelect) {
+    engineSelect.value = ["tinyasr", "whisper", "compare"].includes(savedEngine ?? "")
+      ? savedEngine as "tinyasr" | "whisper" | "compare"
+      : "whisper";
   }
 } catch {
   // Settings storage is optional; TinyASR remains the default.
@@ -274,6 +315,10 @@ engineSelect?.addEventListener("change", () => {
 chooseButton?.addEventListener("click", () => void chooseAudioFile());
 transcribeButton?.addEventListener("click", () => void runTranscription());
 sequenceButton?.addEventListener("click", () => void runSequenceTranscription());
-exportButton?.addEventListener("click", () => void exportSrt());\nimportSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());\ninsertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
+exportButton?.addEventListener("click", () => void exportSrt());
+importSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());
+insertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
+importSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());
+insertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
 updateButton?.addEventListener("click", () => void updatePlugin());
 setStatus("S2S Persian 0.4.0 · Premiere Pro · Whisper Base default, TinyASR selectable.");
