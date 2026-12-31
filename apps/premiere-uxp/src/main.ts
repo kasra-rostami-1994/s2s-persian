@@ -258,8 +258,12 @@ async function importSrtIntoPremiere(): Promise<void> {
   if (!transcript) return;
   if (importSrtButton) importSrtButton.disabled = true;
   try {
-    await importSrtToProject(toSrt(transcript), setStatus);
-    setStatus("SRT imported into the active Premiere Project panel. Drag it onto the sequence to create a native caption track.");
+    const imported = await importSrtToProject(toSrt(transcript), setStatus);
+    if (!imported) {
+      setStatus("SRT save/import cancelled.");
+      return;
+    }
+    setStatus("SRT saved and imported into the active Premiere Project panel. Drag it onto the sequence to create a native caption track.");
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     setStatus(`Could not import SRT into Premiere: ${message}`);
