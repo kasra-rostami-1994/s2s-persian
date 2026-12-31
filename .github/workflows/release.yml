@@ -57,7 +57,7 @@ jobs:
         run: |
           mkdir -p release
           cd apps/premiere-uxp
-          zip -qr "$GITHUB_WORKSPACE/release/S2S-Persian.ccx" manifest.json index.html dist
+          zip -qr "$GITHUB_WORKSPACE/release/S2S-Persian.ccx" manifest.json index.html THIRD_PARTY_NOTICES.md dist
           cd "$GITHUB_WORKSPACE"
           unzip -t release/S2S-Persian.ccx
           sha256sum release/S2S-Persian.ccx > release/S2S-Persian.ccx.sha256
