@@ -17,7 +17,7 @@ function wavFile(options: {
   options.samples.forEach((sample, index) => {
     const offset = index * bytesPerSample;
     if (options.format === 3 && options.bits === 32) dataView.setFloat32(offset, sample, true);
-    else if (options.bits === 8) dataView.setUint8(offset, sample, true);
+    else if (options.bits === 8) dataView.setUint8(offset, sample);
     else if (options.bits === 16) dataView.setInt16(offset, sample, true);
     else if (options.bits === 24) {
       const value = sample < 0 ? sample + 0x1000000 : sample;
