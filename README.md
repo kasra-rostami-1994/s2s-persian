@@ -1,96 +1,87 @@
 # S2S Persian
 
-**Persian-first speech-to-text and subtitle toolkit for Adobe Premiere Pro and After Effects.**
+**Persian-first local speech recognition and subtitle editing for Adobe Premiere Pro 2026.**
 
-S2S Persian is an open-source, local-first toolkit for Persian and English transcription, transcript editing, and subtitle workflows inside Adobe video applications.
+S2S Persian is a public development project for Persian and English speech-to-text inside Premiere Pro. Its first active host target is Premiere Pro 2026 (26.0+) using Adobe UXP. Audio recognition runs locally after the model has been downloaded.
 
-> **Development status — 0.1.0 foundation:** the Premiere CEP compatibility panel has a bilingual caption editor and SRT export. Audio selection is available, but automatic speech recognition is not connected yet. The Premiere UXP panel is an early shell. Do not treat this repository as a finished transcription product yet.
+> **Development status — 0.2.0:** the Premiere 2026 UXP panel now includes a Whisper.cpp WebAssembly integration, WAV decoding/resampling, timestamped subtitle editing, SRT export, and a verified-update flow. The source and CI build are in place, but the engine has not yet been validated inside the user's Premiere installation. This is an integration build, not a stable production release.
 
-## What it is
+## Implemented
 
-- Persian (fa) and English (en) are first-class languages.
-- Local speech recognition is the default product direction.
-- Cloud processing, if added, will require explicit per-operation consent.
-- CEP and UXP host adapters share the same TypeScript transcript and subtitle packages.
-- The first target is Premiere Pro 2024 and later.
-- After Effects support is planned separately and will follow the stable availability and API coverage of its UXP platform.
+- Persian and English transcription, with automatic language detection.
+- Local Whisper.cpp inference in WebAssembly; no audio upload.
+- First-run download of the multilingual Whisper base model (about 142 MB), SHA-1 verified and cached in the plugin's persistent data folder.
+- WAV input: PCM 16-bit or IEEE float32, mono or stereo, up to 10 minutes per file.
+- Automatic conversion to 16 kHz mono PCM.
+- Timestamped segments, editable text, and UTF-8 SRT export.
+- In-panel update check against stable GitHub Releases. The downloaded CCX package is SHA-256 verified before it is opened in Adobe Creative Cloud Desktop.
 
-## Premiere Pro compatibility
+## Current limitations
 
-| Premiere Pro | Extension technology | Current state |
-| --- | --- | --- |
-| 2024 (24.x) through 25.5 | CEP | Compatibility panel; manual captions and SRT export |
-| 25.6 and later, including 2026 | UXP | Early panel shell; ASR and export workflow still in development |
+- The initial workflow accepts an explicitly selected WAV file. Direct extraction of audio from a Premiere timeline/sequence is not implemented.
+- Captions can be edited and exported as SRT, but direct insertion into a native Premiere caption track is not implemented.
+- MP3, AAC, M4A, video decoding, long-file chunking, diarization, word-level timestamps, and live microphone transcription are not included.
+- Whisper base is a practical starting point, not a claim of best-in-class Persian accuracy. Benchmarking is still required.
+- The update action downloads and verifies a CCX installer, then opens Adobe's installer. Creative Cloud Desktop still requires the user to confirm installation; UXP does not provide a supported silent self-replacement API.
+- The updater becomes usable after the first stable GitHub Release containing S2S-Persian.ccx is published. No release has been published by this development work.
 
-The CEP adapter is a legacy compatibility path. UXP is the primary platform for new Premiere features. See [Adobe compatibility notes](docs/ADOBE-COMPATIBILITY.md).
+## Target platform
+
+| Host | Current target |
+| --- | --- |
+| Premiere Pro 2026 (26.0+) | Active UXP target |
+| Premiere Pro 2025 and earlier | Not in active scope; legacy CEP source is retained but not built |
+| After Effects | Not implemented |
+
+The UXP manifest deliberately sets minVersion to 26.0.0. Older Premiere support can be reconsidered later.
 
 ## Download
 
-There is no signed end-user installer or stable release yet.
+There is not yet a stable end-user installer.
 
-**For source code:** open the [GitHub repository](https://github.com/kasra-rostami-1994/s2s-persian), select the `foundation` branch, then choose **Code → Download ZIP**. Or clone it:
+**Source ZIP:** open the [GitHub repository](https://github.com/kasra-rostami-1994/s2s-persian), select the foundation branch, then choose Code → Download ZIP. Or clone the repository:
 
-```bash
-git clone --branch foundation https://github.com/kasra-rostami-1994/s2s-persian.git
-cd s2s-persian
-```
+    git clone --branch foundation https://github.com/kasra-rostami-1994/s2s-persian.git
+    cd s2s-persian
 
-**For a prebuilt development bundle:** open the repository's **Actions** tab, select the latest successful **CI** run on `foundation`, and download its `s2s-persian-adobe-panels` artifact. It contains the CEP and UXP development bundles. GitHub artifacts are temporary CI outputs, not signed installers.
+**Prebuilt development bundle:** open [GitHub Actions](https://github.com/kasra-rostami-1994/s2s-persian/actions), select the latest successful CI run on foundation, and download the s2s-persian-premiere-2026 artifact. It contains the UXP panel and compiled Whisper WebAssembly runtime. CI artifacts are temporary development outputs, not stable installers.
+
+## Install the development build
+
+1. Install Adobe Premiere Pro 2026 and UXP Developer Tool 2.2 or later.
+2. Extract the CI artifact, or build the project as described in the installation guide.
+3. In UXP Developer Tool, choose Add Plugin and select apps/premiere-uxp/manifest.json.
+4. Load the plugin and launch it in Premiere Pro.
+5. In Premiere, open Window → UXP Plugins → S2S Persian.
+
+For a packaged stable build, download S2S-Persian.ccx from GitHub Releases and open it with Creative Cloud Desktop.
 
 ## Build from source
 
-Requirements:
+Requirements: Node.js 22, pnpm 10.0.0, CMake 3.20+, Emscripten SDK 3.1.64, and Git.
 
-- Node.js 22
-- pnpm 10.0.0
-- Adobe Premiere Pro 2024 or later for host testing
-- UXP Developer Tool 2.2 or later for the UXP panel
+Install workspace dependencies with pnpm install. Then clone the pinned whisper.cpp source, remove the upstream pthread flags as done in CI, and build the Emscripten target in apps/premiere-uxp/engine. The complete reproducible commands are in docs/INSTALLATION.md.
 
-Install dependencies and build all workspace packages:
+After the engine build, run pnpm build, pnpm test, and pnpm typecheck.
 
-```bash
-pnpm install
-pnpm build
-pnpm test
-pnpm typecheck
-```
+## Use the plugin
 
-The built extensions are written to:
-
-- CEP: `apps/premiere-cep/dist/`
-- UXP: `apps/premiere-uxp/dist/`
-
-## Install in Premiere Pro
-
-Choose the adapter that matches the Premiere version. Detailed instructions, including platform-specific paths, are in [Installation Guide](docs/INSTALLATION.md).
-
-### Premiere Pro 2024–25.5 (CEP)
-
-Copy the contents of `apps/premiere-cep/dist` into the CEP extensions directory, enable unsigned extension loading for development, restart Premiere Pro, then open **Window → Extensions (Legacy) → S2S Persian**.
-
-### Premiere Pro 25.6 and later (UXP)
-
-Open UXP Developer Tool, add `apps/premiere-uxp/manifest.json`, load the plugin, and launch it in Premiere Pro.
-
-## Current features
-
-| Feature | CEP | UXP |
-| --- | --- | --- |
-| Bilingual panel UI (English/Persian) | Yes | English shell |
-| Choose local audio file | Yes | Yes |
-| Manual caption editing | Yes | Not yet |
-| Timestamped SRT export | Yes | Not yet |
-| Automatic local speech recognition | Not connected | Not connected |
-| Timeline audio extraction | Not implemented | Not implemented |
-| After Effects integration | Planned | Planned |
-
-The CEP caption editor accepts start/end times in seconds and exports UTF-8 SubRip (.srt). It does not claim to transcribe the selected audio automatically.
+1. Select a WAV file.
+2. Choose Auto detect, Persian, or English.
+3. Select Transcribe. The first run downloads and verifies the model; later runs use the local cached copy.
+4. Review and edit each timestamped subtitle segment.
+5. Choose Export SRT to save a UTF-8 subtitle file.
+6. To check for a new plugin version, choose Check for updates. If a release is available, the verified CCX installer opens in Creative Cloud Desktop; confirm installation there and restart Premiere.
 
 ## Privacy and security
 
-The current panels do not upload audio. No network permission is declared for the UXP panel. Do not commit credentials, private recordings, customer transcripts, or model weights. See [SECURITY.md](SECURITY.md).
+- Audio is processed locally and is not sent to an ASR service.
+- Network access is used for the first model download and for checking/downloading plugin updates only.
+- Model and installer downloads are integrity-checked before use.
+- Do not commit credentials, private recordings, customer transcripts, or model weights.
+- The repository does not yet include a project license. Public visibility alone does not grant redistribution rights.
 
-## Project documentation
+## Documentation
 
 - [Architecture](docs/ARCHITECTURE.md)
 - [Roadmap](docs/ROADMAP.md)
@@ -98,7 +89,3 @@ The current panels do not upload audio. No network permission is declared for th
 - [Installation guide](docs/INSTALLATION.md)
 - [ASR evaluation protocol](docs/ASR-EVALUATION.md)
 - [Security policy](SECURITY.md)
-
-## License
-
-A project license will be selected and added before the first public distributable release. Until then, do not assume the repository grants redistribution rights to its code or third-party model assets.
