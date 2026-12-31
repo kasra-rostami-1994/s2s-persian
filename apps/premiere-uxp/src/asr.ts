@@ -69,8 +69,9 @@ function decodeWav(buffer: ArrayBuffer): Float32Array {
     offset = payload + chunkLength + (chunkLength % 2);
   }
 
-  if (dataOffset < 0 || ![1, 3].includes(format) || ![1, 2].includes(channels) || sampleRate < 8000) {
-    throw new Error("Supported WAV input: PCM 16-bit or IEEE float32, mono or stereo.");
+  if (dataOffset < 0 || dataOffset + dataLength > view.byteLength ||
+      ![1, 3].includes(format) || ![1, 2].includes(channels) || sampleRate < 8000) {
+    throw new Error("Supported WAV input: valid PCM 16-bit or IEEE float32, mono or stereo.");
   }
   if (!((format === 1 && bitsPerSample === 16) || (format === 3 && bitsPerSample === 32))) {
     throw new Error("Supported WAV input: PCM 16-bit or IEEE float32 only.");
@@ -114,7 +115,7 @@ async function loadModelBytes(onProgress: (message: string) => void): Promise<Ar
   let modelFile: any;
   try {
     modelFile = await dataFolder.getEntry(MODEL_FILE);
-    const cached = asArrayBuffer(await modelFile.read());
+    const cached = asArrayBuffer(await modelFile.read({ format: "binary" }));
     if (cached.byteLength >= MODEL_MIN_BYTES && await sha1(cached) === MODEL_SHA1) return cached;
     await modelFile.delete();
   } catch {
@@ -129,7 +130,7 @@ async function loadModelBytes(onProgress: (message: string) => void): Promise<Ar
   if (await sha1(downloaded) !== MODEL_SHA1) throw new Error("Whisper model checksum verification failed.");
 
   modelFile = await dataFolder.createFile(MODEL_FILE, { overwrite: true });
-  await modelFile.write(downloaded);
+  await modelFile.write(downloaded, { format: "binary" });
   return downloaded;
 }
 
@@ -169,7 +170,7 @@ export async function transcribeAudioFile(
 ): Promise<Transcript> {
   onProgress("Reading the selected WAV file…");
   const input: AudioInput = {
-    data: new Uint8Array(asArrayBuffer(await file.read())),
+    data: new Uint8Array(asArrayBuffer(await file.read({ format: "binary" }))),
     mimeType: "audio/wav",
     fileName: file.name
   };
