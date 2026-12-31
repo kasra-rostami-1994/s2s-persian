@@ -10,6 +10,7 @@
 - [x] Add WAV PCM16/float32 decoding, mono downmix, and 16 kHz resampling.
 - [x] Connect timestamped Whisper segments to the shared transcript types.
 - [x] Add editable transcript segments and UTF-8 SRT export.
+- [x] Add full active-sequence audio rendering through Premiere EncoderManager and a user-selected audio-only WAV preset.
 - [x] Add GitHub Release update checking, SHA-256 verification, and CCX installer handoff.
 - [x] Add CI build and tag-triggered CCX release packaging workflows.
 - [ ] Complete CI validation of the Emscripten build and UXP bundle.
@@ -30,8 +31,9 @@
 
 ## Milestone 2 — Premiere timeline workflow
 
-- [ ] Read active sequence and selected clip context through supported Premiere UXP APIs.
-- [ ] Extract or render selected timeline audio without requiring manual export.
+- [x] Read the active sequence through Premiere UXP APIs.
+- [x] Render the full active sequence to a temporary WAV through EncoderManager and an audio-only export preset.
+- [ ] Add selected-clip-only rendering without requiring a full sequence export.
 - [ ] Create native Premiere caption tracks from the reviewed transcript.
 - [ ] Preserve sequence frame rate, start offset, and caption timing.
 - [ ] Add undo-safe operations and project-safe recovery.
