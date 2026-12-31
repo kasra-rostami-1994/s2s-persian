@@ -1,6 +1,7 @@
 import { toSrt } from "@s2s-persian/subtitles";
 import type { SpeechLanguage, Transcript, TranscriptSegment } from "@s2s-persian/core";
-import { transcribeAudioFile } from "./asr.js";
+import { transcribeAudioFile, transcribeAudioInput } from "./asr.js";
+import { exportActiveSequenceAudio } from "./premiere.js";
 import { checkAndInstallUpdate } from "./updater.js";
 
 declare const require: (id: string) => any;
@@ -17,6 +18,7 @@ let transcript: Transcript | null = null;
 
 const chooseButton = document.querySelector<HTMLButtonElement>("#choose-audio");
 const transcribeButton = document.querySelector<HTMLButtonElement>("#transcribe");
+const sequenceButton = document.querySelector<HTMLButtonElement>("#transcribe-sequence");
 const exportButton = document.querySelector<HTMLButtonElement>("#export-srt");
 const updateButton = document.querySelector<HTMLButtonElement>("#update-plugin");
 const selectedFileLabel = document.querySelector<HTMLElement>("#selected-file");
@@ -96,6 +98,27 @@ async function runTranscription(): Promise<void> {
   }
 }
 
+
+async function runSequenceTranscription(): Promise<void> {
+  if (sequenceButton) sequenceButton.disabled = true;
+  if (chooseButton) chooseButton.disabled = true;
+  if (transcribeButton) transcribeButton.disabled = true;
+  try {
+    const language = (languageSelect?.value ?? "auto") as SpeechLanguage;
+    const input = await exportActiveSequenceAudio(setStatus);
+    transcript = await transcribeAudioInput(input, language, setStatus);
+    renderTranscript();
+    setStatus("Sequence transcription complete · " + transcript.segments.length + " subtitle segments. Review the text before export.");
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    setStatus("Sequence transcription failed: " + message);
+  } finally {
+    if (sequenceButton) sequenceButton.disabled = false;
+    if (chooseButton) chooseButton.disabled = false;
+    if (transcribeButton) transcribeButton.disabled = !selectedAudio;
+  }
+}
+
 async function exportSrt(): Promise<void> {
   if (!transcript) return;
   try {
@@ -124,6 +147,7 @@ async function updatePlugin(): Promise<void> {
 
 chooseButton?.addEventListener("click", () => void chooseAudioFile());
 transcribeButton?.addEventListener("click", () => void runTranscription());
+sequenceButton?.addEventListener("click", () => void runSequenceTranscription());
 exportButton?.addEventListener("click", () => void exportSrt());
 updateButton?.addEventListener("click", () => void updatePlugin());
 setStatus("S2S Persian 0.2.0 · Premiere Pro 2026 · local Whisper engine.");
