@@ -21,7 +21,7 @@ describe("groupTinyAsrWords", () => {
       { text: "روم.", start: 0.2, end: 0.5, join: true }
     ], "fa");
 
-    expect(segments[0].text).toBe("میروم.");
+    expect(segments.at(0)?.text).toBe("میروم.");
   });
 
   it("returns no subtitle segments for empty or invalid word arrays", () => {
