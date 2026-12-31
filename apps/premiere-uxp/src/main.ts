@@ -260,7 +260,7 @@ try {
 }
 engineSelect?.addEventListener("change", () => {
   try { localStorage.setItem("s2s-persian.engine", engineSelect.value); } catch {}
-  renderComparisonTabs();
+  resetTranscripts();
 });
 chooseButton?.addEventListener("click", () => void chooseAudioFile());
 transcribeButton?.addEventListener("click", () => void runTranscription());
