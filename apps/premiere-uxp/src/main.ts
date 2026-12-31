@@ -306,7 +306,7 @@ try {
       : "whisper";
   }
 } catch {
-  // Settings storage is optional; TinyASR remains the default.
+  // Settings storage is optional; Whisper Base remains the default.
 }
 engineSelect?.addEventListener("change", () => {
   try { localStorage.setItem("s2s-persian.engine", engineSelect.value); } catch {}
@@ -316,8 +316,6 @@ chooseButton?.addEventListener("click", () => void chooseAudioFile());
 transcribeButton?.addEventListener("click", () => void runTranscription());
 sequenceButton?.addEventListener("click", () => void runSequenceTranscription());
 exportButton?.addEventListener("click", () => void exportSrt());
-importSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());
-insertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
 importSrtButton?.addEventListener("click", () => void importSrtIntoPremiere());
 insertGraphicsButton?.addEventListener("click", () => void insertGraphicText());
 updateButton?.addEventListener("click", () => void updatePlugin());
