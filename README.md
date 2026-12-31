@@ -10,7 +10,7 @@ S2S Persian is a local-first speech-to-text toolkit for Persian and English insi
 
 - **TinyASR (default):** separate compact Persian and English model packs. First download is about 36 MiB for Persian or 32 MiB for English. The shared Silero VAD asset and optional language detector are downloaded when needed. TinyASR's Persian model also documents native English code-switching support.
 - **Whisper:** multilingual Whisper.cpp Base model, about 142 MiB, downloaded on first use.
-- **Compare both:** runs TinyASR and Whisper sequentially on the same input to reduce peak memory use. Each result remains separate; switch between them, edit the selected transcript, and export that result as SRT.
+- **Compare both:** runs TinyASR and Whisper sequentially on the same input. Each provider's model/runtime references are explicitly released before the next engine starts. Each result remains separate; switch between them, edit the selected transcript, and export that result as SRT.
 - Model/runtime assets are pinned to upstream revisions and checked against Git blob SHA-1 identifiers before use. Model files are cached in UXP persistent storage and are not included in the source repository or CCX installer.
 
 The model sizes are download sizes, not total runtime memory requirements. Actual Persian/English accuracy and speed must be measured on representative recordings; upstream benchmark claims are not presented as S2S results.
