@@ -20,8 +20,10 @@ const CURRENT_VERSION = "0.3.0";
 const PACKAGE_NAME = "S2S-Persian.ccx";
 
 function compareVersions(left: string, right: string): number {
-  const normalize = (value: string) => value.replace(/^v/i, "").split(/[+-]/, 1)[0]
-    .split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const normalize = (value: string) => {
+    const version = value.replace(/^v/i, "").split(/[+-]/, 1)[0] ?? "0";
+    return version.split(".").map((part) => Number.parseInt(part, 10) || 0);
+  };
   const a = normalize(left);
   const b = normalize(right);
   for (let index = 0; index < 3; index += 1) {
