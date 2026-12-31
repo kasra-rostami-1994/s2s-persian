@@ -31,6 +31,7 @@ type UxpFile = {
 };
 
 const UPSTREAM_REVISION = "c2e03f26442ab2e4b9e14c3919a85eede2f86d84";
+const TINYASR_BEAM_WIDTH = 4;
 const RAW_BASE = `https://raw.githubusercontent.com/dkaraush/tinyasr/${UPSTREAM_REVISION}/models/`;
 const ASSETS = {
   fa: { file: "fa.tzf.gz", sha1: "548616f1c77cf1bc24e23b851b1d4f83310f2871", size: "about 36 MiB" },
@@ -265,7 +266,7 @@ export async function transcribeTinyAsr(
   };
   try {
     new Uint8Array(exports.memory.buffer, errorPointer, 512).fill(0);
-    file = exports.tinyasr_file_new(model, languageCString.pointer, 1, errorPointer, 512);
+    file = exports.tinyasr_file_new(model, languageCString.pointer, TINYASR_BEAM_WIDTH, errorPointer, 512);
     if (!file) throw new Error(readCString(exports, errorPointer) || "TinyASR could not start transcription.");
     const chunkSize = 80_000;
     for (let offset = 0; offset < audio.length; offset += chunkSize) {
