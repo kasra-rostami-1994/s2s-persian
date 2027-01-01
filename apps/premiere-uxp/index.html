@@ -1,19 +1,29 @@
 <!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>S2S Persian</title>
-  <style>
-    body { margin: 0; padding: 20px; background: #202020; color: #f2f2f2; font-family: Arial, sans-serif; }
-    h1 { margin: 0 0 12px; font-size: 22px; font-weight: 600; }
-    p { color: #bdbdbd; font-size: 13px; line-height: 1.6; }
-    .status { margin-top: 24px; padding: 12px; border: 1px solid #484848; border-radius: 6px; color: #e6a23c; font-size: 12px; }
-  </style>
-</head>
-<body>
-  <h1>S2S Persian</h1>
-  <p>Persian and English speech-to-text for Adobe Premiere Pro.</p>
-  <div class="status">PLUGIN LOADED · VERSION 0.5.0</div>
-</body>
-</html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S2S Persian</title>
+<style>
+body{margin:0;padding:18px;background:#202020;color:#f2f2f2;font-family:Arial,sans-serif}
+h1{margin:0 0 8px;font-size:21px}p{color:#bdbdbd;font-size:12px;line-height:1.55}
+.card{margin-top:16px;padding:14px;border:1px solid #454545;border-radius:8px;background:#292929}
+label{display:block;margin:12px 0 6px;color:#ccc;font-size:12px}
+button,select{box-sizing:border-box;width:100%;min-height:38px;padding:9px 11px;border:0;border-radius:5px;font:inherit}
+button{background:#e6a23c;color:#171717;font-weight:700}button:disabled,select:disabled{opacity:.5}
+select{background:#1e1e1e;color:#f2f2f2;border:1px solid #555}
+#selected-file{overflow-wrap:anywhere}.muted{color:#888;font-size:11px}
+#transcript{box-sizing:border-box;width:100%;min-height:210px;padding:10px;resize:vertical;background:#1e1e1e;color:#f2f2f2;border:1px solid #555;border-radius:5px;font:12px/1.6 Arial,sans-serif}
+#status{margin-top:16px;padding:10px;border:1px solid #454545;border-radius:6px;color:#e6a23c;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+</style></head><body>
+<h1>S2S Persian</h1><p>Local Persian and English speech recognition · TinyASR</p>
+<section class="card"><strong>1. Choose WAV audio</strong>
+<p>WAV · mono/stereo · PCM or float · up to 10 minutes. Audio is processed locally on your computer.</p>
+<button id="choose-audio" type="button">Choose audio file</button>
+<p id="selected-file" class="muted">No file selected.</p>
+<label for="language">Speech language</label>
+<select id="language"><option value="auto">Auto detect Persian / English</option><option value="fa">Persian · فارسی</option><option value="en">English</option></select>
+<p class="muted">The first run downloads the required recognition model and caches it locally. Later runs reuse the cached files.</p>
+<button id="transcribe" type="button" disabled>Transcribe speech</button></section>
+<section class="card"><strong>2. Transcript</strong><p>Recognized text with timestamps will appear below.</p>
+<textarea id="transcript" readonly placeholder="Your transcript will appear here." dir="auto"></textarea></section>
+<div id="status" role="status" aria-live="polite">S2S Persian 0.6.0 is ready.</div>
+<script src="./dist/main.js"></script></body></html>
