@@ -275,11 +275,11 @@ async function getAudioForSource(): Promise<Uint8Array> {
 
 async function transcribe(): Promise<void> {
   if (running) return;
+  // Re-read the active sequence before locking the controls; the panel may have remained open while the edit changed.
+  await refreshContext();
   setBusy(true);
   if (transcriptOutput) transcriptOutput.value = "";
   try {
-    // Re-read the active sequence at action time; the panel may have remained open while the edit changed.
-    await refreshContext();
     if (!activeSequence) throw new Error("No active Premiere sequence.");
     const wavBytes = await getAudioForSource();
     const input: AudioInput = { data: wavBytes, mimeType: "audio/wav", fileName: "premiere-audio.wav" };
