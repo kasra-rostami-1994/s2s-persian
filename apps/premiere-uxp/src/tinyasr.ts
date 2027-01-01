@@ -48,12 +48,33 @@ let lidPromise: Promise<number> | undefined;
 let loadedLidModel = 0;
 const loadedModels = new Map<"fa" | "en", number>();
 
+// UXP does not expose the standard TextEncoder/TextDecoder in every supported host runtime.
+function encodeUtf8(value: string): Uint8Array {
+  const encoded = encodeURIComponent(value);
+  const bytes: number[] = [];
+  for (let index = 0; index < encoded.length; index += 1) {
+    if (encoded[index] === "%") {
+      bytes.push(Number.parseInt(encoded.slice(index + 1, index + 3), 16));
+      index += 2;
+    } else {
+      bytes.push(encoded.charCodeAt(index));
+    }
+  }
+  return Uint8Array.from(bytes);
+}
+function decodeUtf8(bytes: Uint8Array): string {
+  let encoded = "";
+  for (const byte of bytes) encoded += `%${byte.toString(16).padStart(2, "0")}`;
+  try { return decodeURIComponent(encoded); }
+  catch { return Array.from(bytes, (byte) => String.fromCharCode(byte)).join(""); }
+}
+
 function asBytes(value: ArrayBuffer | Uint8Array): Uint8Array {
   return value instanceof Uint8Array ? value : new Uint8Array(value);
 }
 
 function gitBlobSha1(bytes: Uint8Array): Promise<string> {
-  const header = new TextEncoder().encode(`blob ${bytes.byteLength}\0`);
+  const header = encodeUtf8(`blob ${bytes.byteLength}\0`);
   const payload = new Uint8Array(header.length + bytes.length);
   payload.set(header, 0);
   payload.set(bytes, header.length);
@@ -67,7 +88,7 @@ function readCString(exports: TinyAsrExports, pointer: number): string {
   const bytes = new Uint8Array(exports.memory.buffer);
   let end = pointer;
   while (end < bytes.length && bytes[end] !== 0) end += 1;
-  return new TextDecoder().decode(bytes.subarray(pointer, end));
+  return decodeUtf8(bytes.subarray(pointer, end));
 }
 
 function writeBytes(exports: TinyAsrExports, bytes: Uint8Array): number {
@@ -78,7 +99,7 @@ function writeBytes(exports: TinyAsrExports, bytes: Uint8Array): number {
 }
 
 function writeCString(exports: TinyAsrExports, value: string): { pointer: number; length: number } {
-  const bytes = new TextEncoder().encode(value + "\0");
+  const bytes = encodeUtf8(value + "\0");
   return { pointer: writeBytes(exports, bytes), length: bytes.length };
 }
 
@@ -205,7 +226,7 @@ async function detectLanguage(audio: Float32Array, onProgress: (message: string)
   const probabilityPointer = exports.tinylid_alloc(4);
   try {
     new Float32Array(exports.memory.buffer, audioPointer, audio.length).set(audio);
-    new Uint8Array(exports.memory.buffer, candidate, 6).set(new TextEncoder().encode("fa,en\0"));
+    new Uint8Array(exports.memory.buffer, candidate, 6).set(encodeUtf8("fa,en\0"));
     new Uint8Array(exports.memory.buffer, languagePointer, 32).fill(0);
     const status = exports.tinylid_detect(model, audioPointer, audio.length, candidate, languagePointer, 32, probabilityPointer);
     if (status !== 1) throw new Error("TinyASR could not detect the spoken language. Choose Persian or English manually.");
