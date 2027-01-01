@@ -40,11 +40,10 @@ const transcriptOutput = document.querySelector<HTMLTextAreaElement>("#transcrip
 const checkUpdatesButton = document.querySelector<HTMLButtonElement>("#check-updates");
 const installUpdateButton = document.querySelector<HTMLButtonElement>("#install-update");
 const updateStatus = document.querySelector<HTMLElement>("#update-status");
-const APP_VERSION = "0.7.1";
-const RELEASE_API = "https://api.github.com/repos/kasra-rostami-1994/s2s-persian/releases/latest";
-type ReleaseAsset = { name: string; browser_download_url: string };
-type LatestRelease = { tag_name: string; name?: string; body?: string; draft?: boolean; prerelease?: boolean; assets: ReleaseAsset[] };
-let pendingUpdate: { version: string; ccx: ReleaseAsset; checksum: ReleaseAsset } | null = null;
+const APP_VERSION = "0.7.2";
+const UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/kasra-rostami-1994/s2s-persian/updates/stable/update.json";
+type UpdateManifest = { version: string; ccx_url: string; sha256_url: string; release_url: string; notes?: string };
+let pendingUpdate: UpdateManifest | null = null;
 
 let running = false;
 let startingTranscription = false;
@@ -347,31 +346,83 @@ function compareVersions(left: string, right: string): number {
   return 0;
 }
 
+type NetworkPayload = string | ArrayBuffer;
+function xhrRequest(url: string, responseType: "text" | "arraybuffer"): Promise<NetworkPayload> {
+  return new Promise((resolve, reject) => {
+    const request = new XMLHttpRequest();
+    request.open("GET", url, true);
+    request.responseType = responseType;
+    request.timeout = 45000;
+    request.withCredentials = false;
+    request.onload = () => {
+      if (request.status >= 200 && request.status < 300) {
+        resolve(responseType === "text" ? request.responseText : request.response);
+      } else {
+        reject(new Error(`HTTP ${request.status} ${request.statusText || "request failed"}`));
+      }
+    };
+    request.onerror = () => reject(new Error("XHR network error"));
+    request.ontimeout = () => reject(new Error("Request timed out after 45 seconds"));
+    request.onabort = () => reject(new Error("Request was aborted"));
+    request.send();
+  });
+}
+
+async function requestText(url: string): Promise<string> {
+  try {
+    const response = await fetch(url, { headers: { Accept: "application/json, text/plain, */*" }, credentials: "omit" });
+    if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText || "request failed"}`);
+    return await response.text();
+  } catch (fetchError) {
+    try {
+      const result = await xhrRequest(url, "text");
+      return String(result);
+    } catch (xhrError) {
+      throw new Error(`Could not reach ${new URL(url).hostname}. Fetch: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}. XHR: ${xhrError instanceof Error ? xhrError.message : String(xhrError)}. Check Premiere's network permission and connection.`);
+    }
+  }
+}
+
+async function requestBinary(url: string): Promise<Uint8Array> {
+  try {
+    const response = await fetch(url, { credentials: "omit" });
+    if (!response.ok) throw new Error(`HTTP ${response.status} ${response.statusText || "download failed"}`);
+    return new Uint8Array(await response.arrayBuffer());
+  } catch (fetchError) {
+    try {
+      const result = await xhrRequest(url, "arraybuffer");
+      if (!(result instanceof ArrayBuffer)) throw new Error("XHR returned no binary data");
+      return new Uint8Array(result);
+    } catch (xhrError) {
+      throw new Error(`Download failed from ${new URL(url).hostname}. Fetch: ${fetchError instanceof Error ? fetchError.message : String(fetchError)}. XHR: ${xhrError instanceof Error ? xhrError.message : String(xhrError)}.`);
+    }
+  }
+}
+
 async function checkForUpdates(): Promise<void> {
   if (checkUpdatesButton) checkUpdatesButton.disabled = true;
   if (installUpdateButton) installUpdateButton.hidden = true;
   pendingUpdate = null;
   if (updateStatus) updateStatus.textContent = "Checking the latest stable version…";
   try {
-    const response = await fetch(RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
-    if (response.status === 404) throw new Error("No stable release has been published yet.");
-    if (!response.ok) throw new Error(`Update check failed (HTTP ${response.status}).`);
-    const release = await response.json() as LatestRelease;
-    if (release.draft || release.prerelease) throw new Error("No stable release is currently available.");
-    const latestVersion = release.tag_name.replace(/^v/i, "");
-    if (compareVersions(latestVersion, APP_VERSION) <= 0) {
+    const manifestText = await requestText(UPDATE_MANIFEST_URL);
+    const update = JSON.parse(manifestText) as UpdateManifest;
+    if (!update.version || !update.ccx_url || !update.sha256_url || !update.release_url) {
+      throw new Error("The update server returned an incomplete update manifest.");
+    }
+    const releasePrefix = "https://github.com/kasra-rostami-1994/s2s-persian/releases/download/";
+    if (!update.ccx_url.startsWith(releasePrefix) || !update.sha256_url.startsWith(releasePrefix) ||
+        !update.release_url.startsWith("https://github.com/kasra-rostami-1994/s2s-persian/releases/")) {
+      throw new Error("The update manifest contains an untrusted download URL. No files were downloaded.");
+    }
+    if (compareVersions(update.version, APP_VERSION) <= 0) {
       if (updateStatus) updateStatus.textContent = `You're up to date · v${APP_VERSION}`;
       return;
     }
-    const ccx = release.assets.find((asset) => asset.name.toLowerCase() === `s2s-persian-${latestVersion}.ccx`.toLowerCase())
-      ?? release.assets.find((asset) => asset.name.toLowerCase().endsWith(".ccx"));
-    const checksum = release.assets.find((asset) => asset.name.toLowerCase() === `s2s-persian-${latestVersion}.ccx.sha256`.toLowerCase())
-      ?? release.assets.find((asset) => asset.name.toLowerCase().endsWith(".sha256"));
-    if (!ccx || !checksum) throw new Error("The latest release is missing its CCX installer or SHA-256 checksum.");
-    pendingUpdate = { version: latestVersion, ccx, checksum };
-    if (updateStatus) updateStatus.textContent = `Update available · v${latestVersion}. Download and install when you're ready.`;
+    pendingUpdate = update;
+    if (updateStatus) updateStatus.textContent = `Update available · v${update.version}. Verify and install when you're ready.`;
     if (installUpdateButton) {
-      installUpdateButton.textContent = `Download & install v${latestVersion}`;
+      installUpdateButton.textContent = `Download & install v${update.version}`;
       installUpdateButton.hidden = false;
     }
   } catch (error) {
@@ -386,14 +437,10 @@ async function downloadAndInstallUpdate(): Promise<void> {
   installUpdateButton.disabled = true;
   if (updateStatus) updateStatus.textContent = `Downloading S2S Persian v${pendingUpdate.version}…`;
   try {
-    const [packageResponse, checksumResponse] = await Promise.all([
-      fetch(pendingUpdate.ccx.browser_download_url),
-      fetch(pendingUpdate.checksum.browser_download_url)
+    const [packageBytes, checksumText] = await Promise.all([
+      requestBinary(pendingUpdate.ccx_url),
+      requestText(pendingUpdate.sha256_url)
     ]);
-    if (!packageResponse.ok) throw new Error(`Update download failed (HTTP ${packageResponse.status}).`);
-    if (!checksumResponse.ok) throw new Error(`Checksum download failed (HTTP ${checksumResponse.status}).`);
-    const packageBytes = new Uint8Array(await packageResponse.arrayBuffer());
-    const checksumText = await checksumResponse.text();
     const expectedHash = checksumText.trim().split(/\\s+/)[0]?.toLowerCase();
     const digest = await crypto.subtle.digest("SHA-256", packageBytes);
     const actualHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
@@ -403,9 +450,9 @@ async function downloadAndInstallUpdate(): Promise<void> {
     const filename = `S2S-Persian-${pendingUpdate.version}.ccx`;
     const file = await folder.createFile(filename, { overwrite: true });
     await file.write(packageBytes, { format: formats.binary });
-    const result = await uxp.shell.openPath(file.nativePath, "Open the verified S2S Persian update package with Adobe Creative Cloud Desktop.");
+    const result = await uxp.shell.openPath(file.nativePath, "Open the SHA-256-verified S2S Persian update package. Confirm installation in Adobe Creative Cloud Desktop.");
     if (result) throw new Error(String(result));
-    if (updateStatus) updateStatus.textContent = "Installer opened. Confirm the update in Creative Cloud Desktop; restart Premiere after installation.";
+    if (updateStatus) updateStatus.textContent = "Verified installer opened. Confirm the update in Creative Cloud Desktop, then restart Premiere.";
   } catch (error) {
     if (updateStatus) updateStatus.textContent = error instanceof Error ? error.message : String(error);
   } finally {
