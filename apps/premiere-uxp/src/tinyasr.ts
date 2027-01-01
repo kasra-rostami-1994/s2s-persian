@@ -49,7 +49,7 @@ let loadedLidModel = 0;
 const loadedModels = new Map<"fa" | "en", number>();
 
 // UXP does not expose the standard TextEncoder/TextDecoder in every supported host runtime.
-function encodeUtf8(value: string): Uint8Array {
+export function encodeUtf8(value: string): Uint8Array {
   const encoded = encodeURIComponent(value);
   const bytes: number[] = [];
   for (let index = 0; index < encoded.length; index += 1) {
@@ -62,7 +62,7 @@ function encodeUtf8(value: string): Uint8Array {
   }
   return Uint8Array.from(bytes);
 }
-function decodeUtf8(bytes: Uint8Array): string {
+export function decodeUtf8(bytes: Uint8Array): string {
   let encoded = "";
   for (const byte of bytes) encoded += `%${byte.toString(16).padStart(2, "0")}`;
   try { return decodeURIComponent(encoded); }
