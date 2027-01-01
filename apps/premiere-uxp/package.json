@@ -1,6 +1,6 @@
 {
   "name": "@s2s-persian/premiere-uxp",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "type": "module",
   "scripts": {
@@ -12,5 +12,7 @@
     "@s2s-persian/core": "workspace:*",
     "fflate": "^0.8.2"
   },
-  "devDependencies": { "esbuild": "^0.24.2" }
+  "devDependencies": {
+    "esbuild": "^0.24.2"
+  }
 }
