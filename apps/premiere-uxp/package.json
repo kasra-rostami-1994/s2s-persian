@@ -1,10 +1,10 @@
 {
   "name": "@s2s-persian/premiere-uxp",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/main.ts --bundle --platform=browser --target=es2020 --external:uxp --outdir=dist",
+    "build": "esbuild src/main.ts --bundle --platform=browser --target=es2020 --external:uxp --external:premierepro --external:fs --outdir=dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
