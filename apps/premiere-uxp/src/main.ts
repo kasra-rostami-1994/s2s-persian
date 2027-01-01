@@ -16,7 +16,8 @@ type PremiereSequence = {
   getAudioTrack: (index: number) => Promise<PremiereTrack>;
 };
 type UxpFs = {
-  lstat: (path: string) => Promise<{ size: number }>;
+  lstat: (path: string) => Promise<{ size: number; isDirectory?: () => boolean; isFile?: () => boolean }>;
+  readdir: (path: string) => Promise<string[]>;
   readFile: (path: string) => Promise<ArrayBuffer | Uint8Array>;
   writeFile: (path: string, data: string | ArrayBuffer | Uint8Array) => Promise<number>;
   unlink: (path: string) => Promise<number>;
@@ -76,30 +77,72 @@ async function removeFile(path: string): Promise<void> {
   try { await fs.unlink(path); } catch { /* Temporary files may already be removed by UXP. */ }
 }
 
-async function findWavPreset(): Promise<string> {
-  const relative = ["MediaIO", "systempresets", "3F3F3F3F_57415645", "Waveform Audio 48kHz 16-bit.epr"];
-  const candidates: string[] = [];
+async function findWavPreset(sequence: PremiereSequence): Promise<string> {
+  const roots: string[] = [];
   const applicationPath = String(uxp.host?.applicationPath ?? "");
   if (applicationPath) {
     const appDirectory = /\\.exe$/i.test(applicationPath) ? parentPath(applicationPath) : applicationPath;
-    candidates.push(nativeJoin(appDirectory, ...relative));
-    candidates.push(nativeJoin(parentPath(appDirectory), ...relative));
+    roots.push(nativeJoin(appDirectory, "MediaIO", "systempresets"));
+    roots.push(nativeJoin(appDirectory, "Contents", "MediaIO", "systempresets"));
+    roots.push(nativeJoin(parentPath(appDirectory), "MediaIO", "systempresets"));
   }
 
-  const hostVersion = String(uxp.host?.version ?? "26.0");
-  const yearMatch = hostVersion.match(/(?:^|\\.)(26|27|28)(?:\\.|$)/);
-  const year = 2000 + Number(yearMatch?.[1] ?? 26);
-  candidates.push(
-    nativeJoin("C:\\Program Files\\Adobe", `Adobe Premiere Pro ${year}`, ...relative),
-    nativeJoin("C:\\Program Files\\Adobe", "Adobe Premiere Pro (Beta)", ...relative),
-    nativeJoin("/Applications", `Adobe Premiere Pro ${year}`, `Adobe Premiere Pro ${year}.app`, "Contents", ...relative),
-    nativeJoin("/Applications", "Adobe Premiere Pro (Beta)", "Adobe Premiere Pro (Beta).app", "Contents", ...relative)
-  );
-
-  for (const candidate of candidates) {
-    if (await exists(candidate)) return candidate;
+  // Premiere installations can be side-by-side and may not use the default 2026 folder name.
+  for (const adobeRoot of ["C:\\Program Files\\Adobe", "C:\\Program Files (x86)\\Adobe"]) {
+    try {
+      for (const directory of await fs.readdir(adobeRoot)) {
+        if (/^Adobe (Premiere Pro|Media Encoder)/i.test(directory)) {
+          roots.push(nativeJoin(adobeRoot, directory, "MediaIO", "systempresets"));
+          roots.push(nativeJoin(adobeRoot, directory, "Adobe Media Encoder.app", "Contents", "MediaIO", "systempresets"));
+        }
+      }
+    } catch { /* This root does not exist on this OS or is not accessible. */ }
   }
-  throw new Error("Premiere's built-in WAV preset was not found. The export preset lookup failed; check the Premiere installation path and MediaIO system presets.");
+
+  const macApplications = "/Applications";
+  try {
+    for (const directory of await fs.readdir(macApplications)) {
+      if (/^Adobe (Premiere Pro|Media Encoder)/i.test(directory)) {
+        roots.push(nativeJoin(macApplications, directory, `${directory}.app`, "Contents", "MediaIO", "systempresets"));
+        roots.push(nativeJoin(macApplications, directory, "MediaIO", "systempresets"));
+      }
+    }
+  } catch { /* Windows has no /Applications directory. */ }
+
+  const queue = roots.map((path) => ({ path, depth: 0 }));
+  const visited = new Set<string>();
+  const wavPresets: string[] = [];
+  let inspected = 0;
+  const encoder = ppro.EncoderManager.getManager();
+
+  while (queue.length && inspected < 2500) {
+    const current = queue.shift();
+    if (!current || visited.has(current.path) || current.depth > 6) continue;
+    visited.add(current.path);
+    let entries: string[];
+    try { entries = await fs.readdir(current.path); } catch { continue; }
+
+    for (const entry of entries) {
+      if (++inspected > 2500) break;
+      const fullPath = nativeJoin(current.path, entry);
+      let stat: { size: number; isDirectory?: () => boolean; isFile?: () => boolean };
+      try { stat = await fs.lstat(fullPath); } catch { continue; }
+      if (stat.isDirectory?.()) {
+        queue.push({ path: fullPath, depth: current.depth + 1 });
+        continue;
+      }
+      if (!/\\.epr$/i.test(entry)) continue;
+      try {
+        const extension = String(await encoder.getExportFileExtension(sequence, fullPath)).toLowerCase().replace(/^\\./, "");
+        if (extension === "wav") wavPresets.push(fullPath);
+      } catch { /* Not a readable preset for this Premiere installation. */ }
+    }
+  }
+
+  const preferred = wavPresets.find((path) => /waveform|pcm|wav/i.test(path));
+  if (preferred) return preferred;
+  if (wavPresets.length) return wavPresets[0] as string;
+  throw new Error(`No WAV export preset was found. Searched ${roots.length} Premiere/Media Encoder preset locations and inspected ${inspected} entries. Verify that the Waveform Audio export preset is installed.`);
 }
 
 async function waitForStableFile(path: string, timeoutMs = 90000): Promise<void> {
@@ -132,9 +175,11 @@ async function exportSequenceAudio(sequence: PremiereSequence): Promise<Uint8Arr
   const outputPath = nativeJoin(folderPath, `s2s-audio-${Date.now()}.wav`);
   try {
     setStatus("Locating Premiere's built-in WAV preset…");
-    const presetPath = await findWavPreset();
-    setStatus("Rendering audio from Premiere…");
+    const presetPath = await findWavPreset(sequence);
+    setStatus("Rendering audio from Premiere using a verified WAV preset…");
     const encoder = ppro.EncoderManager.getManager();
+    const extension = String(await encoder.getExportFileExtension(sequence, presetPath)).toLowerCase();
+    if (!extension.includes("wav")) throw new Error(`Selected export preset is not WAV (${extension || "unknown format"}).`);
     const accepted = await encoder.exportSequence(
       sequence,
       ppro.Constants.ExportType.IMMEDIATELY,
