@@ -24,8 +24,8 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           export VERSION
-          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/manifest.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\\n");'
-          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/package.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\\n");'
+          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/manifest.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");'
+          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/package.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");'
           sed -i "s/const APP_VERSION = \"[^\"]*\"/const APP_VERSION = \"${VERSION}\"/" apps/premiere-uxp/src/main.ts
       - run: pnpm install --no-frozen-lockfile
       - name: Fetch pinned TinyASR WebAssembly runtime
