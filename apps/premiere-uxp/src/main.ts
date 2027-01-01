@@ -46,6 +46,7 @@ type LatestRelease = { tag_name: string; name?: string; body?: string; draft?: b
 let pendingUpdate: { version: string; ccx: ReleaseAsset; checksum: ReleaseAsset } | null = null;
 
 let running = false;
+let startingTranscription = false;
 let activeProject: any = null;
 let activeSequence: PremiereSequence | null = null;
 
@@ -61,11 +62,11 @@ function setBusy(busy: boolean): void {
   if (languageSelect) languageSelect.disabled = busy;
 }
 function nativeJoin(base: string, ...parts: string[]): string {
-  const separator = base.includes("\\\\") ? "\\\\" : "/";
+  const separator = base.includes("\\") ? "\\" : "/";
   return [base.replace(/[\\\\/]+$/, ""), ...parts.map((part) => part.replace(/^[\\\\/]+|[\\\\/]+$/g, ""))].join(separator);
 }
 function parentPath(path: string): string {
-  const index = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\\\"));
+  const index = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\"));
   return index > 0 ? path.slice(0, index) : path;
 }
 async function exists(path: string): Promise<boolean> {
@@ -259,15 +260,16 @@ async function getAudioForSource(): Promise<Uint8Array> {
 }
 
 async function transcribe(): Promise<void> {
-  if (running) return;
-  // Lock immediately so two fast clicks cannot start overlapping exports.
-  setBusy(true);
-  await refreshContext();
-  if (!activeSequence) {
-    setBusy(false);
-    updateSourceControls();
-    return;
+  if (running || startingTranscription) return;
+  startingTranscription = true;
+  try {
+    // Refresh Premiere's active selection before starting the export.
+    await refreshContext();
+    if (!activeSequence) return;
+  } finally {
+    startingTranscription = false;
   }
+  setBusy(true);
   if (transcriptOutput) transcriptOutput.value = "";
   try {
     if (!activeSequence) throw new Error("No active Premiere sequence.");
