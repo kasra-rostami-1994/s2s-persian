@@ -1,0 +1,57 @@
+name: Publish S2S Persian Premiere release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set release version
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/manifest.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\\n");'
+          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/package.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\\n");'
+          sed -i "s/const APP_VERSION = \"[^\"]*\"/const APP_VERSION = \"${VERSION}\"/" apps/premiere-uxp/src/main.ts
+        env:
+          VERSION: ${GITHUB_REF_NAME#v}
+      - run: pnpm install --no-frozen-lockfile
+      - name: Fetch pinned TinyASR WebAssembly runtime
+        shell: bash
+        run: |
+          mkdir -p apps/premiere-uxp/dist
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/web/tinyasr.wasm -o apps/premiere-uxp/dist/tinyasr.wasm
+          test "$(git hash-object apps/premiere-uxp/dist/tinyasr.wasm)" = "6c9551ff018670cd817e98622a7c37583d1b3834"
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm typecheck
+      - name: Package and checksum CCX
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          mkdir -p release
+          cd apps/premiere-uxp
+          zip -qr "$GITHUB_WORKSPACE/release/S2S-Persian-${VERSION}.ccx" manifest.json index.html dist
+          cd "$GITHUB_WORKSPACE"
+          unzip -t "release/S2S-Persian-${VERSION}.ccx"
+          sha256sum "release/S2S-Persian-${VERSION}.ccx" > "release/S2S-Persian-${VERSION}.ccx.sha256"
+      - uses: softprops/action-gh-release@v2
+        with:
+          name: S2S Persian v${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            release/S2S-Persian-*.ccx
+            release/S2S-Persian-*.ccx.sha256
