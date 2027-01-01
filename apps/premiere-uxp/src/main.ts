@@ -442,7 +442,9 @@ async function downloadAndInstallUpdate(): Promise<void> {
       requestText(pendingUpdate.sha256_url)
     ]);
     const expectedHash = checksumText.trim().split(/\\s+/)[0]?.toLowerCase();
-    const digest = await crypto.subtle.digest("SHA-256", packageBytes);
+    const digestBuffer = new ArrayBuffer(packageBytes.byteLength);
+    new Uint8Array(digestBuffer).set(packageBytes);
+    const digest = await crypto.subtle.digest("SHA-256", digestBuffer);
     const actualHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
     if (!expectedHash || expectedHash !== actualHash) throw new Error("Update package integrity check failed. The installer was not opened.");
     const { localFileSystem, formats } = uxp.storage;
