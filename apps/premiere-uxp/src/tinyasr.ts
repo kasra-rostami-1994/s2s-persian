@@ -1,6 +1,6 @@
 import type { AudioInput, SpeechLanguage, Transcript, TranscriptSegment } from "@s2s-persian/core";
 import { gunzipSync } from "fflate";
-import { decodeAudioInput } from "./asr.js";
+import { decodeAudioInput } from "./audio.js";
 
 declare const require: (id: string) => any;
 

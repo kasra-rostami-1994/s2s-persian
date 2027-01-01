@@ -1,97 +1,30 @@
 <!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>S2S Persian</title>
-    <style>
-      :root { color-scheme: dark; font-family: Arial, sans-serif; }
-      body { margin: 0; padding: 16px; background: #202020; color: #f4f4f4; }
-      h1 { margin: 0 0 6px; font-size: 20px; }
-      p { color: #b8b8b8; line-height: 1.45; font-size: 12px; }
-      .panel { display: grid; gap: 12px; }
-      .card { padding: 14px; border: 1px solid #414141; border-radius: 10px; background: #292929; }
-      button, select { min-height: 36px; padding: 8px 12px; border: 0; border-radius: 6px; background: #e6a23c; color: #171717; font-weight: 700; }
-      button.secondary { background: #3b3b3b; color: #f4f4f4; border: 1px solid #555; }
-      button:disabled, select:disabled { opacity: .5; }
-      select { width: 100%; background: #1e1e1e; color: #f4f4f4; border: 1px solid #555; }
-      #status { overflow-wrap: anywhere; font-size: 12px; color: #c9c9c9; }
-      .eyebrow { color: #e6a23c; font-size: 11px; letter-spacing: .12em; text-transform: uppercase; }
-      .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-      .muted { font-size: 11px; color: #888; }
-      .segment { border-top: 1px solid #454545; padding: 10px 0; }
-      .segment-time { font-size: 11px; color: #e6a23c; margin-bottom: 6px; font-variant-numeric: tabular-nums; }
-      .segment-text { box-sizing: border-box; width: 100%; min-height: 54px; resize: vertical; background: #1e1e1e; color: #f4f4f4; border: 1px solid #555; border-radius: 6px; padding: 8px; font: inherit; line-height: 1.5; }
-      .actions { display: flex; gap: 8px; flex-wrap: wrap; }
-      .actions button { flex: 1; }
-      .comparison-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 10px; }
-      .comparison-tab { flex: 1; min-width: 120px; background: #343434; color: #ddd; border: 1px solid #555; }
-      .comparison-tab.active { background: #e6a23c; color: #171717; border-color: #e6a23c; }
-      #transcript-editor:empty::after { content: "Your timestamped transcript will appear here."; color: #777; font-size: 12px; }
-    </style>
-  </head>
-  <body>
-    <main class="panel">
-      <section>
-        <div class="eyebrow">Local-first · Persian + English</div>
-        <div class="row">
-          <h1>S2S Persian</h1>
-          <span class="muted">v0.4.2 · Premiere Pro 2026</span>
-        </div>
-        <p>Two on-device speech recognition engines. Audio stays on your computer.</p>
-      </section>
-      <section class="card">
-        <strong>1. Audio source · فایل صوتی</strong>
-        <p>WAV · PCM 8/16/24/32-bit or float32/64 · mono/stereo · 8–192 kHz · up to 10 minutes / 256 MiB.</p>
-        <button id="choose-audio" type="button">Choose WAV audio · انتخاب فایل</button>
-        <p id="selected-file">No file selected.</p>
-        <label for="language">Transcription language · زبان</label>
-        <select id="language">
-          <option value="auto">Auto detect · تشخیص خودکار</option>
-          <option value="fa">Persian · فارسی</option>
-          <option value="en">English · انگلیسی</option>
-        </select>
-      </section>
-      <section class="card">
-        <strong>2. Recognition engine · موتور تشخیص</strong>
-        <p>Whisper Base is the default engine. TinyASR is available as a lightweight alternative. Compare both runs the same audio through each engine sequentially.</p>
-        <select id="engine">
-          <option value="whisper" selected>Whisper Base · about 142 MiB · default</option>
-          <option value="tinyasr">TinyASR · about 36 MiB (Persian) / 32 MiB (English)</option>
-          <option value="compare">Compare both · مقایسه هر دو</option>
-        </select>
-        <p>Each model is downloaded only when first needed, verified, and cached locally. Auto language detection for TinyASR uses its small Tinylid model.</p>
-        <button id="transcribe" type="button" disabled>Transcribe · شروع تبدیل</button>
-      </section>
-      <section class="card">
-        <strong>Premiere timeline · تایم‌لاین پریمیر</strong>
-        <p>Transcribe the active sequence. Select an audio-only WAV export preset (.epr) when prompted; Premiere renders the full sequence to a temporary WAV before local recognition.</p>
-        <button id="transcribe-sequence" type="button">Transcribe active sequence · تبدیل تایم‌لاین</button>
-      </section>
-      <section class="card">
-        <div class="row">
-          <strong>3. Review subtitles · ویرایش زیرنویس</strong>
-          <button class="secondary" id="export-srt" type="button" disabled>Export SRT</button>
-        </div>
-        <div id="comparison-tabs" class="comparison-tabs" hidden></div>
-        <div id="transcript-editor"></div>
-        <div class="actions">
-          <button class="secondary" id="import-srt" type="button" disabled>Import SRT into Premiere</button>
-          <button class="secondary" id="insert-graphics" type="button" disabled>Create editable text clips · MOGRT</button>
-        </div>
-        <p class="muted">SRT import works with Premiere 2026: import to the Project panel, then drag the item onto the sequence. Automatic per-segment editable MOGRT text insertion requires Premiere 27.0+ and a text-editable MOGRT template.</p>
-      </section>
-      <section class="card">
-        <div class="row">
-          <strong>Plugin updates · به‌روزرسانی</strong>
-          <span class="muted">GitHub releases</span>
-        </div>
-        <p>Find a verified release, download the CCX installer, and open Adobe Creative Cloud Desktop.</p>
-        <button class="secondary" id="update-plugin" type="button">Check for updates · بررسی نسخه</button>
-      </section>
-      <p id="status" role="status" dir="auto">S2S Persian is ready · Whisper Base is the default engine.</p>
-    </main>
-    <script src="./dist/bootstrap.js"></script>
-    <script src="./dist/main.js"></script>
-  </body>
-</html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S2S Persian</title>
+<style>
+html{height:100%;overflow:hidden}
+body{box-sizing:border-box;height:100%;min-height:100%;margin:0;padding:18px;background:#202020;color:#f2f2f2;font-family:Arial,sans-serif;overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch}
+h1{margin:0 0 8px;font-size:21px}p{color:#bdbdbd;font-size:12px;line-height:1.55}
+.card{margin-top:16px;padding:14px;border:1px solid #454545;border-radius:8px;background:#292929}
+label{display:block;margin:12px 0 6px;color:#ccc;font-size:12px}
+button,select{box-sizing:border-box;width:100%;min-height:38px;padding:9px 11px;border:0;border-radius:5px;font:inherit}
+button{background:#e6a23c;color:#171717;font-weight:700}button:disabled,select:disabled{opacity:.5}
+select{background:#1e1e1e;color:#f2f2f2;border:1px solid #555}
+#selected-file{overflow-wrap:anywhere}.muted{color:#888;font-size:11px}
+#transcript{box-sizing:border-box;width:100%;min-height:210px;padding:10px;resize:vertical;background:#1e1e1e;color:#f2f2f2;border:1px solid #555;border-radius:5px;font:12px/1.6 Arial,sans-serif}
+#status{margin-top:16px;padding:10px;border:1px solid #454545;border-radius:6px;color:#e6a23c;font-size:11px;line-height:1.5;overflow-wrap:anywhere}
+</style></head><body>
+<h1>S2S Persian</h1><p>Local Persian and English speech recognition · TinyASR</p>
+<section class="card"><strong>1. Choose WAV audio</strong>
+<p>WAV · mono/stereo · PCM or float · up to 10 minutes. Audio is processed locally on your computer.</p>
+<button id="choose-audio" type="button">Choose audio file</button>
+<p id="selected-file" class="muted">No file selected.</p>
+<label for="language">Speech language</label>
+<select id="language"><option value="auto">Auto detect Persian / English</option><option value="fa">Persian · فارسی</option><option value="en">English</option></select>
+<p class="muted">The first run downloads the required recognition model and caches it locally. Later runs reuse the cached files.</p>
+<button id="transcribe" type="button" disabled>Transcribe speech</button></section>
+<section class="card"><strong>2. Transcript</strong><p>Recognized text with timestamps will appear below.</p>
+<textarea id="transcript" readonly placeholder="Your transcript will appear here." dir="auto"></textarea></section>
+<div id="status" role="status" aria-live="polite">S2S Persian 0.6.0 is ready.</div>
+<script src="./dist/main.js"></script></body></html>
