@@ -76,4 +76,4 @@ jobs:
           cp /tmp/s2s-update-metadata/update.json apps/premiere-uxp/update.json
           git add apps/premiere-uxp/update.json
           git commit -m "Publish S2S Persian stable update metadata"
-          git push origin HEAD:refs/heads/updates/stable --force
+          git push origin HEAD:refs/heads/updates-stable --force
