@@ -24,8 +24,8 @@ jobs:
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
           export VERSION
-          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/manifest.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");'
-          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/package.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");'
+          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/manifest.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\\n");'
+          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/package.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\\n");'
           sed -i "s/const APP_VERSION = \"[^\"]*\"/const APP_VERSION = \"${VERSION}\"/" apps/premiere-uxp/src/main.ts
       - run: pnpm install --no-frozen-lockfile
       - name: Fetch pinned TinyASR WebAssembly runtime
@@ -37,7 +37,7 @@ jobs:
       - run: pnpm build
       - run: pnpm test
       - run: pnpm typecheck
-      - name: Package and checksum CCX
+      - name: Package CCX, checksum, and update manifest
         shell: bash
         run: |
           VERSION="${GITHUB_REF_NAME#v}"
@@ -47,6 +47,14 @@ jobs:
           cd "$GITHUB_WORKSPACE"
           unzip -t "release/S2S-Persian-${VERSION}.ccx"
           sha256sum "release/S2S-Persian-${VERSION}.ccx" > "release/S2S-Persian-${VERSION}.ccx.sha256"
+          cat > release/update.json <<EOF
+          {
+            "version": "${VERSION}",
+            "ccx_url": "https://github.com/kasra-rostami-1994/s2s-persian/releases/download/v${VERSION}/S2S-Persian-${VERSION}.ccx",
+            "sha256_url": "https://github.com/kasra-rostami-1994/s2s-persian/releases/download/v${VERSION}/S2S-Persian-${VERSION}.ccx.sha256",
+            "release_url": "https://github.com/kasra-rostami-1994/s2s-persian/releases/tag/v${VERSION}"
+          }
+          EOF
       - uses: softprops/action-gh-release@v2
         with:
           name: S2S Persian ${{ github.ref_name }}
@@ -54,3 +62,18 @@ jobs:
           files: |
             release/S2S-Persian-*.ccx
             release/S2S-Persian-*.ccx.sha256
+            release/update.json
+      - name: Publish stable update manifest
+        shell: bash
+        run: |
+          mkdir -p /tmp/s2s-update-metadata
+          cp release/update.json /tmp/s2s-update-metadata/update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan update-metadata-tmp
+          git rm -rf . || true
+          mkdir -p apps/premiere-uxp
+          cp /tmp/s2s-update-metadata/update.json apps/premiere-uxp/update.json
+          git add apps/premiere-uxp/update.json
+          git commit -m "Publish S2S Persian stable update metadata"
+          git push origin HEAD:refs/heads/updates/stable --force
