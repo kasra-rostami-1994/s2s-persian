@@ -2,7 +2,7 @@ name: Build S2S Persian 0.7.1 Premiere Timeline Audio
 on:
   push:
     branches:
-      - feature/0.7.1-premiere-timeline-audio
+      - feature/0.7.0-premiere-timeline-audio
   pull_request:
     branches:
       - main
