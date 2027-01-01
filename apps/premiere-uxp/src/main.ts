@@ -41,7 +41,7 @@ const checkUpdatesButton = document.querySelector<HTMLButtonElement>("#check-upd
 const installUpdateButton = document.querySelector<HTMLButtonElement>("#install-update");
 const updateStatus = document.querySelector<HTMLElement>("#update-status");
 const APP_VERSION = "0.7.2";
-const UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/kasra-rostami-1994/s2s-persian/updates/stable/update.json";
+const UPDATE_MANIFEST_URL = "https://raw.githubusercontent.com/kasra-rostami-1994/s2s-persian/updates-stable/apps/premiere-uxp/update.json";
 type UpdateManifest = { version: string; ccx_url: string; sha256_url: string; release_url: string; notes?: string };
 let pendingUpdate: UpdateManifest | null = null;
 
