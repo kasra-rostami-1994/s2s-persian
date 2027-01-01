@@ -48,7 +48,11 @@ jobs:
       - name: Package CCX, checksum, and update manifest
         shell: bash
         run: |
-          VERSION="${GITHUB_REF_NAME#v}"
+          if [[ "$GITHUB_REF_NAME" == publish/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#publish/v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
           mkdir -p release
           cd apps/premiere-uxp
           zip -qr "$GITHUB_WORKSPACE/release/S2S-Persian-${VERSION}.ccx" manifest.json index.html dist
