@@ -32,11 +32,11 @@ describe("groupTinyAsrWords", () => {
 
 describe("UXP-safe UTF-8 helpers", () => {
   it("round-trips Persian, English, emoji, and null terminators without TextEncoder/TextDecoder", () => {
-    const value = "سلام Premiere 🎙️\\0";
+    const value = "سلام Premiere 🎙️\0";
     expect(decodeUtf8(encodeUtf8(value))).toBe(value);
   });
 
   it("encodes ASCII and binary null bytes exactly", () => {
-    expect(Array.from(encodeUtf8("fa,en\\0"))).toEqual([102, 97, 44, 101, 110, 0]);
+    expect(Array.from(encodeUtf8("fa,en\0"))).toEqual([102, 97, 44, 101, 110, 0]);
   });
 });
