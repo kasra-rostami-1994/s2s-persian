@@ -1,16 +1,15 @@
 {
   "name": "@s2s-persian/premiere-uxp",
-  "version": "0.4.2",
+  "version": "0.7.2",
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "esbuild src/bootstrap.ts src/main.ts --bundle --platform=browser --target=es2020 --external:uxp --external:premierepro --outdir=dist",
+    "build": "esbuild src/main.ts --bundle --platform=browser --target=es2020 --external:uxp --external:premierepro --external:fs --outdir=dist",
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run"
   },
   "dependencies": {
     "@s2s-persian/core": "workspace:*",
-    "@s2s-persian/subtitles": "workspace:*",
     "fflate": "^0.8.2"
   },
   "devDependencies": {

@@ -1,0 +1,31 @@
+name: Build Minimal Premiere CCX
+
+on:
+  push:
+    branches:
+      - release/0.5.0-minimal-rebuild
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package minimal UXP plugin
+        shell: bash
+        run: |
+          mkdir -p release
+          cd apps/premiere-uxp
+          zip -qr "$GITHUB_WORKSPACE/release/S2S-Persian-0.5.0.ccx" manifest.json index.html
+          cd "$GITHUB_WORKSPACE"
+          unzip -t release/S2S-Persian-0.5.0.ccx
+          sha256sum release/S2S-Persian-0.5.0.ccx > release/S2S-Persian-0.5.0.ccx.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s2s-persian-0.5.0-minimal-ccx
+          path: |
+            release/S2S-Persian-0.5.0.ccx
+            release/S2S-Persian-0.5.0.ccx.sha256
+          if-no-files-found: error

@@ -1,0 +1,93 @@
+name: Publish S2S Persian Premiere release
+
+on:
+  push:
+    tags:
+      - "v*"
+    branches:
+      - "publish/v*"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set release version
+        id: release_version
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" == publish/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#publish/v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          export VERSION
+          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/manifest.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");'
+          node -e 'const fs=require("fs"); const p="apps/premiere-uxp/package.json"; const j=JSON.parse(fs.readFileSync(p,"utf8")); j.version=process.env.VERSION; fs.writeFileSync(p,JSON.stringify(j,null,2)+"\n");'
+          sed -i "s/const APP_VERSION = \"[^\"]*\"/const APP_VERSION = \"${VERSION}\"/" apps/premiere-uxp/src/main.ts
+      - run: pnpm install --no-frozen-lockfile
+      - name: Fetch pinned TinyASR WebAssembly runtime
+        shell: bash
+        run: |
+          mkdir -p apps/premiere-uxp/dist
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/web/tinyasr.wasm -o apps/premiere-uxp/dist/tinyasr.wasm
+          test "$(git hash-object apps/premiere-uxp/dist/tinyasr.wasm)" = "6c9551ff018670cd817e98622a7c37583d1b3834"
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm typecheck
+      - name: Package CCX, checksum, and update manifest
+        shell: bash
+        run: |
+          if [[ "$GITHUB_REF_NAME" == publish/v* ]]; then
+            VERSION="${GITHUB_REF_NAME#publish/v}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          mkdir -p release
+          cd apps/premiere-uxp
+          zip -qr "$GITHUB_WORKSPACE/release/S2S-Persian-${VERSION}.ccx" manifest.json index.html dist
+          cd "$GITHUB_WORKSPACE"
+          unzip -t "release/S2S-Persian-${VERSION}.ccx"
+          sha256sum "release/S2S-Persian-${VERSION}.ccx" > "release/S2S-Persian-${VERSION}.ccx.sha256"
+          cat > release/update.json <<EOF
+          {
+            "version": "${VERSION}",
+            "ccx_url": "https://github.com/kasra-rostami-1994/s2s-persian/releases/download/v${VERSION}/S2S-Persian-${VERSION}.ccx",
+            "sha256_url": "https://github.com/kasra-rostami-1994/s2s-persian/releases/download/v${VERSION}/S2S-Persian-${VERSION}.ccx.sha256",
+            "release_url": "https://github.com/kasra-rostami-1994/s2s-persian/releases/tag/v${VERSION}"
+          }
+          EOF
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v${{ steps.release_version.outputs.version }}
+          target_commitish: ${{ github.sha }}
+          name: S2S Persian v${{ steps.release_version.outputs.version }}
+          generate_release_notes: true
+          files: |
+            release/S2S-Persian-*.ccx
+            release/S2S-Persian-*.ccx.sha256
+            release/update.json
+      - name: Publish stable update manifest
+        shell: bash
+        run: |
+          mkdir -p /tmp/s2s-update-metadata
+          cp release/update.json /tmp/s2s-update-metadata/update.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan update-metadata-tmp
+          git rm -rf . || true
+          mkdir -p apps/premiere-uxp
+          cp /tmp/s2s-update-metadata/update.json apps/premiere-uxp/update.json
+          git add apps/premiere-uxp/update.json
+          git commit -m "Publish S2S Persian stable update metadata"
+          git push origin HEAD:refs/heads/updates-stable --force

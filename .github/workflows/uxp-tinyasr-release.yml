@@ -1,0 +1,47 @@
+name: Build S2S Persian 0.6.0 TinyASR
+on:
+  push:
+    branches:
+      - feature/0.6.0-tinyasr-first
+  pull_request:
+    branches:
+      - main
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pnpm install --no-frozen-lockfile
+      - name: Fetch pinned TinyASR WebAssembly runtime
+        shell: bash
+        run: |
+          mkdir -p apps/premiere-uxp/dist
+          curl --fail --location --retry 3 https://raw.githubusercontent.com/dkaraush/tinyasr/c2e03f26442ab2e4b9e14c3919a85eede2f86d84/web/tinyasr.wasm -o apps/premiere-uxp/dist/tinyasr.wasm
+          test "$(git hash-object apps/premiere-uxp/dist/tinyasr.wasm)" = "6c9551ff018670cd817e98622a7c37583d1b3834"
+      - run: pnpm build
+      - run: pnpm test
+      - run: pnpm typecheck
+      - name: Package Premiere CCX
+        shell: bash
+        run: |
+          mkdir -p release
+          cd apps/premiere-uxp
+          zip -qr "$GITHUB_WORKSPACE/release/S2S-Persian-0.6.0.ccx" manifest.json index.html dist
+          cd "$GITHUB_WORKSPACE"
+          unzip -t release/S2S-Persian-0.6.0.ccx
+          sha256sum release/S2S-Persian-0.6.0.ccx > release/S2S-Persian-0.6.0.ccx.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: s2s-persian-0.6.0-tinyasr-ccx
+          path: |
+            release/S2S-Persian-0.6.0.ccx
+            release/S2S-Persian-0.6.0.ccx.sha256
+          if-no-files-found: error

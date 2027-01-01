@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { groupTinyAsrWords } from "./tinyasr.js";
+import { decodeUtf8, encodeUtf8, groupTinyAsrWords } from "./tinyasr.js";
 
 describe("groupTinyAsrWords", () => {
   it("groups word timestamps into sentence-sized subtitle segments", () => {
@@ -27,5 +27,16 @@ describe("groupTinyAsrWords", () => {
   it("returns no subtitle segments for empty or invalid word arrays", () => {
     expect(groupTinyAsrWords([], "en")).toEqual([]);
     expect(groupTinyAsrWords([{ text: "", start: 0, end: 0.1 }], "en")).toEqual([]);
+  });
+});
+
+describe("UXP-safe UTF-8 helpers", () => {
+  it("round-trips Persian, English, emoji, and null terminators without TextEncoder/TextDecoder", () => {
+    const value = "سلام Premiere 🎙️\0";
+    expect(decodeUtf8(encodeUtf8(value))).toBe(value);
+  });
+
+  it("encodes ASCII and binary null bytes exactly", () => {
+    expect(Array.from(encodeUtf8("fa,en\0"))).toEqual([102, 97, 44, 101, 110, 0]);
   });
 });
