@@ -36,6 +36,14 @@ const contextLabel = document.querySelector<HTMLElement>("#premiere-context");
 const selectionLabel = document.querySelector<HTMLElement>("#selection-info");
 const statusLabel = document.querySelector<HTMLElement>("#status");
 const transcriptOutput = document.querySelector<HTMLTextAreaElement>("#transcript");
+const checkUpdatesButton = document.querySelector<HTMLButtonElement>("#check-updates");
+const installUpdateButton = document.querySelector<HTMLButtonElement>("#install-update");
+const updateStatus = document.querySelector<HTMLElement>("#update-status");
+const APP_VERSION = "0.7.1";
+const RELEASE_API = "https://api.github.com/repos/kasra-rostami-1994/s2s-persian/releases/latest";
+type ReleaseAsset = { name: string; browser_download_url: string };
+type LatestRelease = { tag_name: string; name?: string; body?: string; draft?: boolean; prerelease?: boolean; assets: ReleaseAsset[] };
+let pendingUpdate: { version: string; ccx: ReleaseAsset; checksum: ReleaseAsset } | null = null;
 
 let running = false;
 let activeProject: any = null;
@@ -54,7 +62,7 @@ function setBusy(busy: boolean): void {
 }
 function nativeJoin(base: string, ...parts: string[]): string {
   const separator = base.includes("\\\\") ? "\\\\" : "/";
-  return [base.replace(/[\\/]+$/, ""), ...parts.map((part) => part.replace(/^[\\/]+|[\\/]+$/g, ""))].join(separator);
+  return [base.replace(/[\\\\/]+$/, ""), ...parts.map((part) => part.replace(/^[\\\\/]+|[\\\\/]+$/g, ""))].join(separator);
 }
 function parentPath(path: string): string {
   const index = Math.max(path.lastIndexOf("/"), path.lastIndexOf("\\\\"));
@@ -72,17 +80,17 @@ async function findWavPreset(): Promise<string> {
   const candidates: string[] = [];
   const applicationPath = String(uxp.host?.applicationPath ?? "");
   if (applicationPath) {
-    const root = applicationPath.endsWith(".app")
-      ? nativeJoin(applicationPath, "Contents")
-      : parentPath(applicationPath);
-    candidates.push(nativeJoin(root, ...relative));
+    const appDirectory = /\\.exe$/i.test(applicationPath) ? parentPath(applicationPath) : applicationPath;
+    candidates.push(nativeJoin(appDirectory, ...relative));
+    candidates.push(nativeJoin(parentPath(appDirectory), ...relative));
   }
 
-  const major = Number.parseInt(String(uxp.host?.version ?? "26").split(".")[0] ?? "26", 10);
-  const year = 2000 + (Number.isFinite(major) ? major : 26);
+  const hostVersion = String(uxp.host?.version ?? "26.0");
+  const yearMatch = hostVersion.match(/(?:^|\\.)(26|27|28)(?:\\.|$)/);
+  const year = 2000 + Number(yearMatch?.[1] ?? 26);
   candidates.push(
-    nativeJoin("C:\\\\Program Files\\\\Adobe", `Adobe Premiere Pro ${year}`, ...relative),
-    nativeJoin("C:\\\\Program Files\\\\Adobe", "Adobe Premiere Pro (Beta)", ...relative),
+    nativeJoin("C:\\Program Files\\Adobe", `Adobe Premiere Pro ${year}`, ...relative),
+    nativeJoin("C:\\Program Files\\Adobe", "Adobe Premiere Pro (Beta)", ...relative),
     nativeJoin("/Applications", `Adobe Premiere Pro ${year}`, `Adobe Premiere Pro ${year}.app`, "Contents", ...relative),
     nativeJoin("/Applications", "Adobe Premiere Pro (Beta)", "Adobe Premiere Pro (Beta).app", "Contents", ...relative)
   );
@@ -90,33 +98,7 @@ async function findWavPreset(): Promise<string> {
   for (const candidate of candidates) {
     if (await exists(candidate)) return candidate;
   }
-  throw new Error("Premiere's built-in WAV export preset was not found. Check that the default MediaIO presets are installed.");
-}
-
-async function createAnalysisPreset(folderPath: string): Promise<string> {
-  const sourcePath = await findWavPreset();
-  const source = await fs.readFile(sourcePath);
-  let xml = typeof source === "string" ? source : new TextDecoder().decode(source);
-  const setParam = (identifier: string, value: string) => {
-    const pattern = new RegExp(`(<ParamIdentifier>${identifier}</ParamIdentifier>[\\s\\S]*?<ParamValue>)[^<]*(</ParamValue>)`);
-    if (!pattern.test(xml)) throw new Error(`The installed WAV preset is missing ${identifier}.`);
-    xml = xml.replace(pattern, `$1${value}$2`);
-  };
-  const setTag = (tag: string, value: string) => {
-    const pattern = new RegExp(`<${tag}>[^<]*</${tag}>`);
-    if (!pattern.test(xml)) throw new Error(`The installed WAV preset is missing ${tag}.`);
-    xml = xml.replace(pattern, `<${tag}>${value}</${tag}>`);
-  };
-
-  // A compact 16 kHz mono intermediate keeps memory use low and matches TinyASR's input rate.
-  setParam("ADBEAudioRatePerSecond", "16000");
-  setParam("ADBEAudioNumChannels", "1");
-  setTag("PresetID", "7332732d-7065-7273-6961-6e2d77617631");
-  setTag("PresetName", "S2S Persian analysis WAV 16 kHz mono");
-  setTag("FolderDisplayPath", "S2S Persian");
-  const outputPath = nativeJoin(folderPath, `s2s-analysis-${Date.now()}.epr`);
-  await fs.writeFile(outputPath, xml);
-  return outputPath;
+  throw new Error("Premiere's built-in WAV preset was not found. The export preset lookup failed; check the Premiere installation path and MediaIO system presets.");
 }
 
 async function waitForStableFile(path: string, timeoutMs = 90000): Promise<void> {
@@ -147,10 +129,9 @@ async function exportSequenceAudio(sequence: PremiereSequence): Promise<Uint8Arr
   const folderPath = folder.nativePath as string;
   if (!folderPath) throw new Error("UXP temporary storage is unavailable.");
   const outputPath = nativeJoin(folderPath, `s2s-audio-${Date.now()}.wav`);
-  let presetPath = "";
   try {
-    setStatus("Preparing Premiere's WAV export…");
-    presetPath = await createAnalysisPreset(folderPath);
+    setStatus("Locating Premiere's built-in WAV preset…");
+    const presetPath = await findWavPreset();
     setStatus("Rendering audio from Premiere…");
     const encoder = ppro.EncoderManager.getManager();
     const accepted = await encoder.exportSequence(
@@ -160,14 +141,18 @@ async function exportSequenceAudio(sequence: PremiereSequence): Promise<Uint8Arr
       presetPath,
       true
     );
-    if (!accepted) throw new Error("Premiere rejected the audio export. Make sure the sequence is available and Media Encoder components are installed.");
+    if (!accepted) throw new Error("Premiere rejected the audio export. Confirm the sequence is active and Premiere's audio export components are available.");
     setStatus("Waiting for Premiere to finish rendering audio…");
     await waitForStableFile(outputPath);
     const data = await fs.readFile(outputPath);
-    return data instanceof Uint8Array ? data : new Uint8Array(data);
+    const bytes = data instanceof Uint8Array ? data : new Uint8Array(data);
+    if (bytes.length <= 44) throw new Error("Premiere created an empty WAV file. Check that the selected clip contains audible audio.");
+    return bytes;
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Premiere audio export failed: ${message}`);
   } finally {
     await removeFile(outputPath);
-    if (presetPath) await removeFile(presetPath);
   }
 }
 
@@ -275,9 +260,14 @@ async function getAudioForSource(): Promise<Uint8Array> {
 
 async function transcribe(): Promise<void> {
   if (running) return;
-  // Re-read the active sequence before locking the controls; the panel may have remained open while the edit changed.
-  await refreshContext();
+  // Lock immediately so two fast clicks cannot start overlapping exports.
   setBusy(true);
+  await refreshContext();
+  if (!activeSequence) {
+    setBusy(false);
+    updateSourceControls();
+    return;
+  }
   if (transcriptOutput) transcriptOutput.value = "";
   try {
     if (!activeSequence) throw new Error("No active Premiere sequence.");
@@ -292,14 +282,93 @@ async function transcribe(): Promise<void> {
     }
     setStatus(`Transcription complete · ${result.segments.length} segments · ${result.language.toUpperCase()}`);
   } catch (error) {
-    setStatus("Transcription failed: " + (error instanceof Error ? error.message : String(error)));
+    const detail = error instanceof Error ? error.message : String(error);
+    setStatus("Transcription failed · " + detail);
   } finally {
     setBusy(false);
     updateSourceControls();
   }
 }
 
+function compareVersions(left: string, right: string): number {
+  const a = left.replace(/^v/i, "").split(".").map((part) => Number.parseInt(part, 10) || 0);
+  const b = right.replace(/^v/i, "").split(".").map((part) => Number.parseInt(part, 10) || 0);
+  for (let index = 0; index < 3; index += 1) {
+    const difference = (a[index] ?? 0) - (b[index] ?? 0);
+    if (difference) return difference > 0 ? 1 : -1;
+  }
+  return 0;
+}
+
+async function checkForUpdates(): Promise<void> {
+  if (checkUpdatesButton) checkUpdatesButton.disabled = true;
+  if (installUpdateButton) installUpdateButton.hidden = true;
+  pendingUpdate = null;
+  if (updateStatus) updateStatus.textContent = "Checking the latest stable version…";
+  try {
+    const response = await fetch(RELEASE_API, { headers: { Accept: "application/vnd.github+json" } });
+    if (response.status === 404) throw new Error("No stable release has been published yet.");
+    if (!response.ok) throw new Error(`Update check failed (HTTP ${response.status}).`);
+    const release = await response.json() as LatestRelease;
+    if (release.draft || release.prerelease) throw new Error("No stable release is currently available.");
+    const latestVersion = release.tag_name.replace(/^v/i, "");
+    if (compareVersions(latestVersion, APP_VERSION) <= 0) {
+      if (updateStatus) updateStatus.textContent = `You're up to date · v${APP_VERSION}`;
+      return;
+    }
+    const ccx = release.assets.find((asset) => asset.name.toLowerCase() === `s2s-persian-${latestVersion}.ccx`.toLowerCase())
+      ?? release.assets.find((asset) => asset.name.toLowerCase().endsWith(".ccx"));
+    const checksum = release.assets.find((asset) => asset.name.toLowerCase() === `s2s-persian-${latestVersion}.ccx.sha256`.toLowerCase())
+      ?? release.assets.find((asset) => asset.name.toLowerCase().endsWith(".sha256"));
+    if (!ccx || !checksum) throw new Error("The latest release is missing its CCX installer or SHA-256 checksum.");
+    pendingUpdate = { version: latestVersion, ccx, checksum };
+    if (updateStatus) updateStatus.textContent = `Update available · v${latestVersion}. Download and install when you're ready.`;
+    if (installUpdateButton) {
+      installUpdateButton.textContent = `Download & install v${latestVersion}`;
+      installUpdateButton.hidden = false;
+    }
+  } catch (error) {
+    if (updateStatus) updateStatus.textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    if (checkUpdatesButton) checkUpdatesButton.disabled = false;
+  }
+}
+
+async function downloadAndInstallUpdate(): Promise<void> {
+  if (!pendingUpdate || !installUpdateButton) return;
+  installUpdateButton.disabled = true;
+  if (updateStatus) updateStatus.textContent = `Downloading S2S Persian v${pendingUpdate.version}…`;
+  try {
+    const [packageResponse, checksumResponse] = await Promise.all([
+      fetch(pendingUpdate.ccx.browser_download_url),
+      fetch(pendingUpdate.checksum.browser_download_url)
+    ]);
+    if (!packageResponse.ok) throw new Error(`Update download failed (HTTP ${packageResponse.status}).`);
+    if (!checksumResponse.ok) throw new Error(`Checksum download failed (HTTP ${checksumResponse.status}).`);
+    const packageBytes = new Uint8Array(await packageResponse.arrayBuffer());
+    const checksumText = await checksumResponse.text();
+    const expectedHash = checksumText.trim().split(/\\s+/)[0]?.toLowerCase();
+    const digest = await crypto.subtle.digest("SHA-256", packageBytes);
+    const actualHash = Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
+    if (!expectedHash || expectedHash !== actualHash) throw new Error("Update package integrity check failed. The installer was not opened.");
+    const { localFileSystem, formats } = uxp.storage;
+    const folder = await localFileSystem.getDataFolder();
+    const filename = `S2S-Persian-${pendingUpdate.version}.ccx`;
+    const file = await folder.createFile(filename, { overwrite: true });
+    await file.write(packageBytes, { format: formats.binary });
+    const result = await uxp.shell.openPath(file.nativePath, "Open the verified S2S Persian update package with Adobe Creative Cloud Desktop.");
+    if (result) throw new Error(String(result));
+    if (updateStatus) updateStatus.textContent = "Installer opened. Confirm the update in Creative Cloud Desktop; restart Premiere after installation.";
+  } catch (error) {
+    if (updateStatus) updateStatus.textContent = error instanceof Error ? error.message : String(error);
+  } finally {
+    installUpdateButton.disabled = false;
+  }
+}
+
 sourceSelect?.addEventListener("change", updateSourceControls);
 refreshButton?.addEventListener("click", () => { void refreshContext(); });
 transcribeButton?.addEventListener("click", () => { void transcribe(); });
+checkUpdatesButton?.addEventListener("click", () => { void checkForUpdates(); });
+installUpdateButton?.addEventListener("click", () => { void downloadAndInstallUpdate(); });
 void refreshContext();
